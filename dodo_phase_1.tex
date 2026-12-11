@@ -1,0 +1,510 @@
+\documentclass[12pt,a4paper]{report}
+
+\usepackage{fontspec}
+\usepackage{polyglossia}
+\setmainlanguage{bulgarian}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\setmonofont{DejaVu Sans Mono}
+
+\usepackage{geometry}
+\geometry{a4paper, margin=2.5cm}
+
+\sloppy
+\emergencystretch=3em
+\tolerance=2000
+\hbadness=10000
+
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.multipart, fit, backgrounds, calc}
+
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{caption}
+
+\definecolor{primaryblue}{RGB}{30,60,110}
+\definecolor{lightgray}{RGB}{245,245,245}
+
+\titleformat{\chapter}[display]
+  {\normalfont\Large\bfseries\color{primaryblue}}
+  {\chaptertitlename\ \thechapter}{16pt}{\LARGE\raggedright}
+\titleformat{\section}{\normalfont\Large\bfseries\color{primaryblue}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{1em}{}
+
+\setlength{\headheight}{15pt}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{Dodo -- Проектно предложение}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primaryblue,
+  urlcolor=primaryblue,
+  citecolor=primaryblue
+}
+
+\title{Dodo}
+\author{}
+\date{}
+
+\begin{document}
+
+% ===================== TITLE PAGE =====================
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\large ПРОЕКТНО ПРЕДЛОЖЕНИЕ}\\[0.3cm]
+\rule{\textwidth}{0.5pt}\\[2cm]
+
+{\Huge\bfseries\color{primaryblue} Dodo}\\[0.4cm]
+{\Large Система за управление на паркинг}\\[2cm]
+
+\begin{tabular}{ll}
+\textbf{Автор:} & Борис Йорданов \\[4pt]
+\textbf{Версия:} & 1.0 \\[4pt]
+\textbf{Дата:} & \today \\[4pt]
+\textbf{Статус:} & Фаза на планиране -- проектно предложение \\
+\end{tabular}
+
+\vfill
+
+{\small Документът описва идеята, обхвата, функционалностите, технологичния стек, архитектурата и диаграмите на проекта, съгласно изискванията на текущата фаза на планиране.}
+
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+% ===================== SHARED CORE =====================
+\chapter*{Резюме на проекта}
+\addcontentsline{toc}{chapter}{Резюме на проекта}
+
+\section{Контекст и цел}
+Настоящият документ представя проектно предложение за система за управление на паркинг (``Dodo''), изготвено във фазата на планиране на проекта. Целта на документа е да опише идеята, обхвата на функционалностите, избрания технологичен стек, архитектурата на решението и съпътстващите диаграми, преди да започне същинската разработка.
+
+Избрана е тема от сферата на управлението на паркинг обекти, защото комбинира в себе си обектно-ориентирано моделиране, работа с релационна база данни с реални изисквания за консистентност, и необходимост от разгръщане в изолирани, контейнеризирани среди за различни клиенти -- тоест покрива естествено и трите технически направления на проекта.
+
+\section{Описание на идеята}
+Системата управлява целия жизнен цикъл на едно паркиране: от разпознаване на регистрационен номер при влизане, през заделяне на свободно място и прилагане на подходяща тарифа, до плащане и излизане. Освен основния оперативен цикъл, системата поддържа абонаменти, резервации, репортинг и роли за различни типове потребители.
+
+Продуктът е замислен да се предлага като услуга на множество независими клиенти (паркинг оператори), като всеки клиент разполага със собствена изолирана инстанция на системата и собствени данни -- модел, познат като multi-tenant архитектура.
+
+\subsection{Базов обхват (MVP)}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Влизане и излизане на превозни средства с автоматично разпознаване на регистрационен номер (ANPR)
+  \item Управление на паркоместа и зони (свободно / заето / резервирано / извън експлоатация)
+  \item Тарифен модул (почасова, дневна, абонаментна тарифа)
+  \item Абонаменти и резервации за регистрирани потребители
+  \item Репортинг -- заетост във времето, приходи, пикови часове
+
+\end{itemize}
+
+\subsection{Разширения след MVP}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Зареждане на електромобили (отделен тип паркомясто, тарифа по kWh)
+  \item Поддръжка на множество паркинг обекти под един клиентски акаунт
+  \item Разпознаване на номер от допълнителен видео източник (напр. външен видео поток) като алтернативен режим на входния модул за разпознаване
+\end{itemize}
+
+\section{Функционалности}
+\begin{longtable}{p{4.2cm}p{10.3cm}}
+\toprule
+\textbf{Функционалност} & \textbf{Описание} \\
+\midrule
+\endhead
+Влизане на МПС & Модулът за разпознаване отчита номера $\rightarrow$ системата търси свободно място $\rightarrow$ заделя място $\rightarrow$ отваря бариера $\rightarrow$ стартира сесия \\
+Излизане на МПС & Разпознаване на номера при изход $\rightarrow$ сесията се затваря $\rightarrow$ изчислява се тарифа $\rightarrow$ плащане $\rightarrow$ отваря се бариерата \\
+Управление на места & Всяко паркомясто има състояние: свободно, заето, резервирано, извън експлоатация \\
+Тарифен модул & Конфигурируеми тарифи: почасова, дневна, абонаментна \\
+Табло в реално време & Визуализация на заетостта по зони и обекти, за оператори и администратори \\
+Репортинг & Статистика за заетост, приходи, пикови часове -- за вземане на бизнес решения \\
+Абонаменти & Регистрирани потребители с месечен/годишен абонамент, автоматично прилагана тарифа \\
+Резервации & Предварително запазване на място за определен период \\
+Роли и достъп & Шофьор (преглед), Оператор (управление на сесии), Администратор (управление на тарифи и настройки) \\
+\bottomrule
+\end{longtable}
+
+\section{Технологичен стек}
+\begin{longtable}{p{3.5cm}p{4.5cm}p{6.2cm}}
+\toprule
+\textbf{Слой} & \textbf{Избор} & \textbf{Бележка} \\
+\midrule
+\endhead
+Език & Java 21 & LTS версия \\
+Backend framework & Spring Boot (Web, Data JPA, Security) & REST API и бизнес логика \\
+База данни & PostgreSQL & релационна СУБД с пълна транзакционна поддръжка \\
+ORM & Spring Data JPA / Hibernate & \\
+Модул за разпознаване на номер & OpenCV (заснемане на кадри) + Tesseract (Tess4j) & входен източник: уеб камера, с алтернативен видео режим \\
+Контейнеризация & Docker / Podman Compose & приложение + база данни, изолирани на клиент \\
+Разгръщане & Собствена инфраструктура за основната разработка; отделна облачна виртуална машина на клиент & виж Глава 3 \\
+Автентикация & Spring Security + JWT & роли: Шофьор / Оператор / Администратор \\
+Build система & Maven или Gradle & \\
+Тестване & JUnit 5 + Mockito, Testcontainers & \\
+Контрол на версиите & Git, хранилище в организацията & виж Раздел 0.7 \\
+\bottomrule
+\end{longtable}
+
+\section{Архитектура на решението}
+Системата следва тристепенна (3-tier) архитектура:
+
+\begin{center}
+\begin{tikzpicture}[
+  layer/.style={rectangle, draw=primaryblue, thick, fill=lightgray, minimum width=9cm, minimum height=1.3cm, align=center, font=\bfseries},
+  arr/.style={-Stealth, thick, primaryblue}
+]
+\node[layer] (pres) {Presentation -- REST контролери (Spring MVC)};
+\node[layer, below=1.1cm of pres] (biz) {Business -- доменни услуги, state machines, тарифни стратегии};
+\node[layer, below=1.1cm of biz] (data) {Data Access -- Spring Data repositories};
+\node[layer, below=1.1cm of data, fill=primaryblue!15] (db) {PostgreSQL};
+
+\draw[arr] (pres) -- (biz);
+\draw[arr] (biz) -- (data);
+\draw[arr] (data) -- (db);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Основни доменни класове}
+\texttt{ParkingLot}, \texttt{Zone}, \texttt{ParkingSpot} (машина на състоянията), \texttt{Vehicle}, \texttt{ParkingSession}, \texttt{PlateRecognizer} (интерфейс), \texttt{BarrierController} (интерфейс), \texttt{Tariff} (интерфейс -- Strategy), \texttt{Payment}, \texttt{Subscription}, \texttt{Reservation}, \texttt{User}.
+
+\subsection{Модел на разгръщане}
+Основната разработка и демонстрационната инстанция се поддържат на собствена инфраструктура, а всеки клиент получава изолирана инстанция в облака -- виж Глава 3 за детайли.
+
+\begin{center}
+\begin{tikzpicture}[
+  box/.style={rectangle, draw=primaryblue, thick, rounded corners, minimum width=4cm, minimum height=1.8cm, align=center, font=\small},
+  core/.style={box, fill=primaryblue!20},
+  client/.style={box, fill=lightgray},
+  arr/.style={-Stealth, thick, primaryblue}
+]
+\node[core] (home) {Основна инфраструктура\\(ядро, build, демо)};
+\node[client, below left=1.8cm and 1.5cm of home] (c1) {Клиент А -- Cloud VM\\app + PostgreSQL};
+\node[client, below right=1.8cm and 1.5cm of home] (c2) {Клиент Б -- Cloud VM\\app + PostgreSQL};
+
+\draw[arr] (home) -- node[above left, font=\scriptsize] {Docker image} (c1);
+\draw[arr] (home) -- node[above right, font=\scriptsize] {Docker image} (c2);
+\end{tikzpicture}
+\end{center}
+
+\section{Диаграма на класовете}
+\begin{center}
+\begin{tikzpicture}[
+  cls/.style={rectangle split, rectangle split parts=2, draw=primaryblue, thick, rounded corners, align=left, font=\scriptsize, fill=white, text width=2.6cm},
+  iface/.style={cls, fill=primaryblue!10},
+  arr/.style={-{Triangle[open]}, thick, primaryblue},
+  dep/.style={-Stealth, dashed, primaryblue}
+]
+
+\node[cls] (lot) {\textbf{ParkingLot} \nodepart{two} id, name, clientId};
+\node[cls, right=1.3cm of lot] (zone) {\textbf{Zone} \nodepart{two} id, lotId, name};
+\node[cls, right=1.3cm of zone] (spot) {\textbf{ParkingSpot} \nodepart{two} id, state, type};
+
+\node[cls, below=1.4cm of spot] (session) {\textbf{ParkingSession} \nodepart{two} entryTime, exitTime, amount};
+\node[cls, left=1.3cm of session] (vehicle) {\textbf{Vehicle} \nodepart{two} plateNumber};
+
+\node[iface, below=1.6cm of vehicle, xshift=-1.2cm] (camera) {\textbf{\textless\textless interface\textgreater\textgreater}\\PlateRecognizer \nodepart{two} readPlate()};
+\path (camera.south) ++(-1.5cm,-2cm) node[cls] (webcam) {\textbf{Webcam-}\\\textbf{Recognizer}};
+\path (camera.south) ++(1.5cm,-2cm) node[cls] (youtube) {\textbf{VideoFeed-}\\\textbf{Recognizer}};
+
+\node[iface, below=1.6cm of session, xshift=1.2cm] (tariff) {\textbf{\textless\textless interface\textgreater\textgreater}\\Tariff \nodepart{two} calculate()};
+\path (tariff.south) ++(-1.5cm,-2cm) node[cls] (hourly) {\textbf{HourlyTariff}};
+\path (tariff.south) ++(1.5cm,-2cm) node[cls] (sub) {\textbf{Subscription-}\\\textbf{Tariff}};
+
+\draw[arr] (spot) -- (zone);
+\draw[arr] (zone) -- (lot);
+\draw[dep] (session) -- (vehicle);
+\draw[dep] (session) -- (spot);
+\draw[dep] (session) -- (camera);
+\draw[dep] (session) -- (tariff);
+\draw[arr] (webcam) -- (camera);
+\draw[arr] (youtube) -- (camera);
+\draw[arr] (hourly) -- (tariff);
+\draw[arr] (sub) -- (tariff);
+\end{tikzpicture}
+\end{center}
+
+\section{Диаграма на последователността -- вход и изход на МПС}
+\begin{center}
+\begin{tikzpicture}[
+  actor/.style={font=\scriptsize\bfseries},
+  lifeline/.style={dashed, primaryblue},
+  msg/.style={-Stealth, thick},
+  scale=0.95, every node/.style={transform shape}
+]
+\def\dx{2.6cm}
+\foreach \name/\i in {Входен модул/0, Система/1, База данни/2, Бариера/3, Платежен модул/4} {
+  \node[actor] (a\i) at (\i*\dx, 0) {\name};
+  \draw[lifeline] (a\i.south) -- ++(0,-9.2cm);
+}
+
+\draw[msg] (a0.south |- 0,-0.8cm) -- node[above, font=\scriptsize] {plateRead(номер)} (a1.south |- 0,-0.8cm);
+\draw[msg] (a1.south |- 0,-1.6cm) -- node[above, font=\scriptsize] {findFreeSpot()} (a2.south |- 0,-1.6cm);
+\draw[msg] (a2.south |- 0,-2.4cm) -- node[below, font=\scriptsize] {freeSpot} (a1.south |- 0,-2.4cm);
+\draw[msg] (a1.south |- 0,-3.2cm) -- node[above, font=\scriptsize] {createSession()} (a2.south |- 0,-3.2cm);
+\draw[msg] (a1.south |- 0,-4cm) -- node[above, font=\scriptsize] {openBarrier()} (a3.south |- 0,-4cm);
+
+\node[font=\scriptsize\itshape] at (2*\dx, -5cm) {-- превозното средство паркира --};
+
+\draw[msg] (a0.south |- 0,-6cm) -- node[above, font=\scriptsize] {plateRead(номер) -- изход} (a1.south |- 0,-6cm);
+\draw[msg] (a1.south |- 0,-6.8cm) -- node[above, font=\scriptsize] {closeSession() + calculateTariff()} (a2.south |- 0,-6.8cm);
+\draw[msg] (a1.south |- 0,-7.6cm) -- node[above, font=\scriptsize] {charge()} (a4.south |- 0,-7.6cm);
+\draw[msg] (a1.south |- 0,-8.4cm) -- node[above, font=\scriptsize] {openBarrier()} (a3.south |- 0,-8.4cm);
+\end{tikzpicture}
+\end{center}
+
+\section{ER диаграма}
+\begin{center}
+\begin{tikzpicture}[
+  ent/.style={rectangle, draw=primaryblue, thick, rounded corners, fill=lightgray, minimum width=2.7cm, minimum height=1cm, align=center, font=\scriptsize},
+  rel/.style={-Stealth, thick, primaryblue}
+]
+\node[ent] (lot) {parking\_lot};
+\node[ent, right=1.5cm of lot] (zone) {zone};
+\node[ent, right=1.5cm of zone] (spot) {parking\_spot};
+\node[ent, below=1.3cm of spot] (session) {parking\_session};
+\node[ent, left=1.5cm of session] (vehicle) {vehicle};
+\node[ent, below=1.3cm of session] (tariff) {tariff};
+\node[ent, right=1.5cm of session] (payment) {payment};
+\node[ent, below=1.3cm of lot] (user) {user\_account};
+\node[ent, below=1.3cm of user] (sub) {subscription};
+
+\draw[rel] (zone) -- (lot);
+\draw[rel] (spot) -- (zone);
+\draw[rel] (session) -- (spot);
+\draw[rel] (session) -- (vehicle);
+\draw[rel] (session) -- (tariff);
+\draw[rel] (payment) -- (session);
+\draw[rel] (sub) -- (user);
+\draw[rel] (sub) -- (tariff);
+\end{tikzpicture}
+\end{center}
+
+\section{Организация на хранилището (репозитория)}
+Кодът се организира в хранилище в организацията, със следната структура на високо ниво:
+\begin{verbatim}
+dodo/
+  src/main/java/...        -- доменен модел, услуги, контролери
+  src/main/resources/...   -- конфигурация, миграции на схемата
+  src/test/java/...        -- unit и интеграционни тестове
+  docker-compose.yml
+  docs/
+    sd-plan.pdf            -- настоящият документ
+  README.md
+\end{verbatim}
+Работата се организира в отделни branch-ове по функционалност (feature branches), с преглед (review) преди сливане в \texttt{main}. Плановете и диаграмите в този документ служат като отправна точка за декомпозиция на задачите.
+
+\section{План за следващите стъпки}
+\begin{enumerate}[leftmargin=1.5cm]
+  \item Доменен модел и логика в паметта, с unit тестове (без база данни)
+  \item Свързване с PostgreSQL чрез Spring Data JPA
+  \item REST API за влизане/излизане, сесии, тарифи
+  \item Интеграция на модула за разпознаване на номер (OpenCV + Tesseract) с уеб камера
+  \item Docker Compose за приложение и база данни
+  \item Разгръщане на инстанция в облака; проверка на изолацията между клиентски инстанции
+  \item Endpoint-и за табло и репортинг
+  \item Разширения: абонаменти, резервации, зареждане на електромобили, алтернативен видео източник
+\end{enumerate}
+
+\clearpage
+
+% ===================== CHAPTER 1: SOFTWARE DEVELOPMENT PROCESS =====================
+\chapter{Процес на разработка}
+
+\section{Методология}
+Проектът се разработва итеративно: всяка итерация добавя завършена и тестваема функционалност, вместо системата да се изгражда наведнъж. Това намалява риска -- в края на всяка итерация има работещ, демонстрируем резултат, дори ако не всички функционалности са налични.
+
+\section{Последователност на изграждане}
+Последователността следва логиката ``отдолу нагоре'': първо доменната логика (която не зависи от нищо външно), после персистентност, после API, после интеграции с външни модули (разпознаване на номер), накрая -- разгръщане и разширения. Подробен план е представен в Раздел 0.8 по-горе.
+
+\section{Тестова стратегия}
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Unit тестове} -- тарифна логика, преходи на състояния на \texttt{ParkingSpot}, изчисляване на сесии. Тези тестове не зависят от база данни и се изпълняват бързо.
+  \item \textbf{Интеграционни тестове} -- репозитории срещу тестова PostgreSQL инстанция (Testcontainers), за да се провери реалното поведение на заявките.
+  \item \textbf{Ръчно тестване на демонстрацията} -- проверка на пълния цикъл вход$\rightarrow$разпознаване$\rightarrow$плащане$\rightarrow$изход преди представяне на резултата.
+\end{itemize}
+
+\section{Контрол на версиите и работен процес}
+Кодът се версионира в Git хранилище в организацията (виж Раздел 0.7 за структурата). Всяка функционалност се разработва в отделен branch и минава през преглед преди сливане в \texttt{main}, за да се поддържа стабилно състояние на основния клон по всяко време.
+
+\section{Комуникация и проследяване на задачите}
+Задачите, произтичащи от плана в Раздел 0.8, се проследяват като отделни единици работа (issues/tickets) в хранилището, с ясно съответствие между задача и конкретна функционалност от раздел ``Функционалности''. Това позволява лесно проследяване на напредъка спрямо първоначалния план.
+
+\clearpage
+
+% ===================== CHAPTER 2: OOP =====================
+\chapter{Обектно-ориентиран дизайн}
+
+\section{Доменен модел}
+Проектът се базира на класически обектно-ориентиран модел, в който всеки домейн обект носи собствено поведение, а не е чиста структура от данни. Основните класове са представени в диаграмата на класовете в резюмето на проекта; тук те се разглеждат по-подробно.
+
+\texttt{ParkingSpot} реализира машина на състоянията (State pattern) със състояния \texttt{FREE}, \texttt{RESERVED}, \texttt{OCCUPIED}, \texttt{OUT\_OF\_SERVICE}. Преходите между състоянията се валидират вътре в класа, което предотвратява невалидни операции (напр. заемане на вече заето място).
+
+\texttt{ParkingSession} капсулира целия жизнен цикъл на едно паркиране -- от влизане до плащане. Той държи референции към \texttt{Vehicle}, \texttt{ParkingSpot} и приложената \texttt{Tariff}, но не знае как точно се изчислява цената -- това е делегирано на стратегията.
+
+\section{Използвани шаблони за проектиране}
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Strategy} -- интерфейс \texttt{Tariff} с реализации \texttt{HourlyTariff}, \texttt{SubscriptionTariff} и \texttt{FlatRateTariff}; позволява добавяне на нови тарифни модели без промяна на \texttt{ParkingSession}.
+  \item \textbf{State} -- жизненият цикъл на \texttt{ParkingSpot} и \texttt{ParkingSession}.
+  \item \textbf{Observer} -- при събитие от входния модул или бариерата се уведомяват наблюдатели (например табло в реално време), без системата за вход/изход да знае кой слуша.
+  \item \textbf{Factory} -- създаване на нова сесия/талон при влизане на МПС.
+  \item \textbf{Repository} -- изолира достъпа до базата данни от доменната логика (виж Глава 3).
+  \item \textbf{Strategy (разпознаване)} -- интерфейс \texttt{PlateRecognizer} с реализации \texttt{WebcamRecognizer} и \texttt{VideoFeedRecognizer}, позволяващ смяна на входния източник без промяна на бизнес логиката.
+\end{itemize}
+
+\section{Принципи на обектно-ориентирания дизайн}
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Капсулиране} -- вътрешното състояние на \texttt{ParkingSpot} се променя само чрез контролирани методи (\texttt{occupy()}, \texttt{release()}, \texttt{reserve()}), не директно.
+  \item \textbf{Полиморфизъm} -- всички реализации на \texttt{Tariff} се третират еднакво от \texttt{ParkingSession} чрез общия интерфейс.
+  \item \textbf{Единствена отговорност (SRP)} -- всеки клас има ясно обособена роля: \texttt{Vehicle} не знае нищо за плащания, \texttt{Payment} не знае нищо за входния модул.
+  \item \textbf{Отвореност/затвореност (OCP)} -- нови типове тарифи или източници за разпознаване се добавят чрез нови класове, без промяна на съществуващия код.
+\end{itemize}
+
+\section{Пример -- опростена структура на класа ParkingSpot}
+\begin{verbatim}
+public class ParkingSpot {
+    private final String id;
+    private SpotState state;
+    private final SpotType type;
+
+    public void occupy() {
+        if (state != SpotState.FREE)
+            throw new IllegalStateException("Мястото не е свободно");
+        this.state = SpotState.OCCUPIED;
+    }
+
+    public void release() {
+        this.state = SpotState.FREE;
+    }
+}
+\end{verbatim}
+
+\clearpage
+
+% ===================== CHAPTER 3: DATABASES =====================
+\chapter{Бази данни}
+
+\section{Избор на СУБД}
+За проекта се използва PostgreSQL -- релационна СУБД с пълна поддръжка на транзакции, ограничения за цялостност (constraints) и индекси, подходяща за система с чести конкурентни записи (едновременни влизания/излизания на МПС).
+
+\section{Релационна схема}
+\begin{longtable}{p{3.2cm}p{11.3cm}}
+\toprule
+\textbf{Таблица} & \textbf{Описание на полетата} \\
+\midrule
+\endhead
+parking\_lot & id, name, client\_id, address \\
+zone & id, lot\_id (FK), name \\
+parking\_spot & id, zone\_id (FK), code, type [standard/ev], state \\
+vehicle & id, plate\_number (unique), owner\_user\_id (FK, nullable) \\
+parking\_session & id, spot\_id (FK), vehicle\_id (FK), entry\_time, exit\_time, tariff\_id (FK), total\_amount \\
+tariff & id, lot\_id (FK), type, rate, config\_json \\
+payment & id, session\_id (FK), amount, method, paid\_at \\
+user\_account & id, name, email (unique), role, password\_hash \\
+subscription & id, user\_id (FK), lot\_id (FK), tariff\_id (FK), start\_date, end\_date \\
+reservation & id, user\_id (FK), spot\_id (FK), start\_time, end\_time, status \\
+recognition\_event & id, session\_id (FK), plate\_read, confidence, captured\_at \\
+\bottomrule
+\end{longtable}
+
+\noindent ER диаграмата на връзките между таблиците е представена в резюмето на проекта.
+
+\section{Ограничения за цялостност}
+\begin{itemize}[leftmargin=1.5cm]
+  \item \texttt{vehicle.plate\_number} -- уникално ограничение (UNIQUE)
+  \item \texttt{parking\_session.exit\_time} -- проверка (CHECK), че е по-късно от \texttt{entry\_time}
+  \item Чужди ключове с \texttt{ON DELETE RESTRICT} за \texttt{parking\_session}, за да не се трие място или превозно средство с активна сесия
+  \item Частичен уникален индекс върху \texttt{parking\_session} -- само една активна (отворена) сесия на място по всяко време
+\end{itemize}
+
+\section{Достъп до данните -- Repository слой}
+Достъпът до базата данни се изолира чрез Spring Data JPA репозитории, които връщат доменни обекти, а не редове от таблици. Това позволява смяна на СУБД или на ORM слоя без промяна на бизнес логиката.
+
+\section{Примерни заявки}
+\begin{verbatim}
+-- Намиране на свободно място в зона
+SELECT * FROM parking_spot
+WHERE zone_id = ? AND state = 'FREE'
+LIMIT 1 FOR UPDATE SKIP LOCKED;
+
+-- Приходи по дни за последния месец
+SELECT date_trunc('day', paid_at) AS day, SUM(amount)
+FROM payment
+WHERE paid_at >= now() - interval '30 days'
+GROUP BY day
+ORDER BY day;
+\end{verbatim}
+Клаузата \texttt{FOR UPDATE SKIP LOCKED} е ключова за коректност при едновременен достъп -- предотвратява две паралелни заявки да заделят едно и също място.
+
+\clearpage
+
+% ===================== CHAPTER 4: VIRTUALIZATION & CLOUD =====================
+\chapter{Виртуализация и облачно разгръщане}
+
+\section{Контейнеризация}
+Приложението и базата данни се пакетират като отделни контейнери чрез Docker/Podman Compose:
+\begin{itemize}[leftmargin=1.5cm]
+  \item \texttt{app} -- Spring Boot приложение (JAR в минимален JRE образ)
+  \item \texttt{db} -- PostgreSQL с монтиран том за постоянство на данните
+  \item \texttt{pgadmin} (по избор) -- администриране на базата
+\end{itemize}
+
+\section{Модел на разгръщане: ядро и клиентски инстанции}
+Системата използва разделение между основна (поддържаща) инфраструктура и изолирани клиентски инстанции:
+\begin{itemize}[leftmargin=1.5cm]
+  \item \textbf{Основна инфраструктура} -- хоства основния код, билд процеса и демонстрационната инстанция.
+  \item \textbf{Облачна виртуална машина (per-client)} -- всеки клиент получава собствена изолирана инстанция (едно и също Docker изображение), със собствена база данни. Данните на различните клиенти никога не се смесват.
+  \item \textbf{Свързване към собствена инфраструктура на клиента} -- връзката към базата данни се конфигурира чрез променлива на средата, което позволява клиент да ползва управлявана от нас база или собствена инфраструктура, без промяна в кода.
+\end{itemize}
+
+Диаграмата на разгръщане е представена в резюмето на проекта.
+
+\section{Изолация и сигурност между наематели}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Отделна база данни на клиент -- без споделени таблици между наематели
+  \item Отделна мрежа (Docker network) за всяка клиентска инстанция
+  \item Достъп до облачната ВМ само през SSH ключове, без пароли
+  \item Конфигурацията (тарифи, настройки) се зарежда от променливи на средата при стартиране на контейнера
+\end{itemize}
+
+\section{Пример -- docker-compose.yml (опростен)}
+\begin{verbatim}
+services:
+  app:
+    image: dodo-parking:latest
+    environment:
+      - DB_URL=jdbc:postgresql://db:5432/dodo
+      - DB_USER=dodo
+      - DB_PASSWORD=${DB_PASSWORD}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+    environment:
+      - POSTGRES_DB=dodo
+      - POSTGRES_USER=dodo
+      - POSTGRES_PASSWORD=${DB_PASSWORD}
+    volumes:
+      - dodo_data:/var/lib/postgresql/data
+volumes:
+  dodo_data:
+\end{verbatim}
+
+\section{Защо контейнеризация тук}
+\begin{itemize}[leftmargin=1.5cm]
+  \item Еднакво поведение между среда за разработка, демонстрация и клиентска среда
+  \item Лесно мащабиране -- нов клиент = ново разгръщане на същия образ
+  \item Изолация на грешки -- проблем при един клиент не засяга останалите
+  \item Възможност за бърз откат (rollback) чрез версиониране на образите
+\end{itemize}
+
+\end{document}
