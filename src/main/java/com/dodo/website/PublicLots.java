@@ -21,7 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** What anybody may know about the parking lots: where they are, their price and how full they are. */
 @Service
-class PublicLots {
+public class PublicLots {
 
     private final ParkingLotRepository lots;
     private final TariffPlanRepository tariffs;
@@ -55,11 +55,11 @@ class PublicLots {
     }
 
     /** @param price null while the lot has no tariff, and then it does not accept cars */
-    record PublicLot(UUID id, String name, String address, Spots standard, Spots ev, Price price) {
+    public record PublicLot(UUID id, String name, String address, Spots standard, Spots ev, Price price) {
     }
 
     /** @param free spots that a car without a reservation can take now */
-    record Spots(long free, long total) {
+    public record Spots(long free, long total) {
 
         private static Spots of(List<ParkingSpot> spots, SpotType type, Set<UUID> held) {
             List<ParkingSpot> ofType = spots.stream().filter(spot -> spot.type() == type).toList();
@@ -69,7 +69,7 @@ class PublicLots {
     }
 
     /** @param nextChange the next announced price, or null */
-    record Price(TariffType type, BigDecimal rate, PriceChange nextChange) {
+    public record Price(TariffType type, BigDecimal rate, PriceChange nextChange) {
 
         private static Price at(Instant now, TariffPlan tariff) {
             PriceChange next = tariff.versions().stream()
@@ -81,6 +81,6 @@ class PublicLots {
         }
     }
 
-    record PriceChange(Instant from, BigDecimal rate) {
+    public record PriceChange(Instant from, BigDecimal rate) {
     }
 }
