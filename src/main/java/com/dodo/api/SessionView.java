@@ -8,15 +8,23 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** @param amount what the stay costs, or null before the car asks to leave */
-record SessionView(UUID id, String plate, UUID spotId, String zone, String spot, SessionStatus status,
-        SessionPricing pricing, Instant entryTime, Instant exitTime, BigDecimal amount, boolean spotCheckPending) {
+/**
+ * @param amount    what the stay costs, or null before the car asks to leave
+ * @param costSoFar what the stay would cost if the car left now, or null once it has paid
+ */
+record SessionView(UUID id, String plate, String lot, UUID spotId, String zone, String spot, SessionStatus status,
+        SessionPricing pricing, Instant entryTime, Instant exitTime, BigDecimal amount, BigDecimal costSoFar,
+        boolean spotCheckPending) {
 
     /** Must be called inside a transaction. */
-    static SessionView of(ParkingSession session) {
-        return new SessionView(session.id(), session.vehicle().plate().value(), session.spot().id(),
+    static SessionView of(ParkingSession session, Instant now) {
+        boolean unpaid = session.status() == SessionStatus.ACTIVE
+                || session.status() == SessionStatus.AWAITING_PAYMENT;
+        return new SessionView(session.id(), session.vehicle().plate().value(),
+                session.spot().zone().lot().name(), session.spot().id(),
                 session.spot().zone().name(), session.spot().code(), session.status(), session.pricing(),
                 session.entryTime(), session.exitTime().orElse(null),
-                session.amountDue().map(Money::amount).orElse(null), session.isSpotCheckPending());
+                session.amountDue().map(Money::amount).orElse(null),
+                unpaid ? session.costAt(now).amount() : null, session.isSpotCheckPending());
     }
 }
