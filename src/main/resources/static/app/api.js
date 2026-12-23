@@ -42,6 +42,16 @@ export const lastKnown = () => JSON.parse(localStorage.getItem(LAST));
 export const changePassword = (currentPassword, newPassword) =>
   call('PUT', '/api/me/password', { currentPassword, newPassword });
 
+/** The parking lots that accept cars. */
+export const lots = async () => (await call('GET', '/api/public/lots')).lots.filter(lot => lot.price);
+
+/** Free spots for the whole period, the best one first. */
+export const bookableSpots = period => call('GET', `/api/me/bookable-spots?${new URLSearchParams(period)}`);
+
+export const book = booking => call('POST', '/api/me/reservations', booking);
+
+export const cancel = reservationId => call('POST', `/api/me/reservations/${reservationId}/cancellation`);
+
 async function call(method, path, body) {
   const token = localStorage.getItem(TOKEN);
   const headers = {};

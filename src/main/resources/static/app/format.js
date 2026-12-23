@@ -49,6 +49,13 @@ export function formatDuration(from, to) {
 /** CB1234AB becomes CB 1234 AB. Anything unusual stays as it is. */
 export const formatPlate = plate => plate.replace(/^([A-Z]{1,2})(\d{4})([A-Z]{1,2})$/, '$1 $2 $3');
 
+/** The local time in the form that a datetime-local field takes. */
+export function toInputValue(date) {
+  const two = number => String(number).padStart(2, '0');
+  return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`
+    + `T${two(date.getHours())}:${two(date.getMinutes())}`;
+}
+
 export const capitalise = text => text.charAt(0).toUpperCase() + text.slice(1);
 
 function startOfDay(date) {
