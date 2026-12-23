@@ -2,34 +2,36 @@ package com.dodo.reservation;
 
 import com.dodo.lot.ParkingSpot;
 import com.dodo.vehicle.UserAccount;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
 
 /** A spot that always belongs to its holder. It is never given to others or swapped. */
-public final class PermanentReservation extends Reservation {
+@Entity
+@DiscriminatorValue("PERMANENT")
+public class PermanentReservation extends Reservation {
 
-    private final Instant end;
-    private final PermanentBilling billing;
+    @Enumerated(EnumType.STRING)
+    private PermanentBilling billing;
+
+    protected PermanentReservation() {
+    }
 
     /** @param end when the holder gives up the spot, or null if that is not known */
     public PermanentReservation(UserAccount holder, ParkingSpot spot, Instant start, Instant end,
             PermanentBilling billing) {
         super(holder, spot, start, end);
-        this.end = end;
         this.billing = Objects.requireNonNull(billing, "billing");
-    }
-
-    @Override
-    public Optional<Instant> end() {
-        return Optional.ofNullable(end);
     }
 
     @Override
     public boolean holdsAt(Instant now) {
         return status() == ReservationStatus.ACTIVE
                 && !now.isBefore(start())
-                && (end == null || now.isBefore(end));
+                && end().map(now::isBefore).orElse(true);
     }
 
     public PermanentBilling billing() {

@@ -2,27 +2,25 @@ package com.dodo.reservation;
 
 import com.dodo.lot.ParkingSpot;
 import com.dodo.vehicle.UserAccount;
+import jakarta.persistence.DiscriminatorValue;
+import jakarta.persistence.Entity;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
-import java.util.Optional;
 
 /** A customer's booking for a fixed period. Its spot may be swapped for an equivalent one. */
-public final class TemporaryReservation extends Reservation {
+@Entity
+@DiscriminatorValue("TEMPORARY")
+public class TemporaryReservation extends Reservation {
 
     public static final Duration HELD_BEFORE_START = Duration.ofMinutes(15);
     public static final Duration NO_SHOW_AFTER_START = Duration.ofMinutes(30);
 
-    private final Instant end;
+    protected TemporaryReservation() {
+    }
 
     public TemporaryReservation(UserAccount holder, ParkingSpot spot, Instant start, Instant end) {
         super(holder, spot, start, Objects.requireNonNull(end, "end"));
-        this.end = end;
-    }
-
-    @Override
-    public Optional<Instant> end() {
-        return Optional.of(end);
     }
 
     @Override
@@ -49,6 +47,6 @@ public final class TemporaryReservation extends Reservation {
 
     private Instant holdEnds() {
         Instant noShow = start().plus(NO_SHOW_AFTER_START);
-        return noShow.isBefore(end) ? noShow : end;
+        return end().filter(noShow::isAfter).orElse(noShow);
     }
 }

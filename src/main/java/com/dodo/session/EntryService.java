@@ -65,11 +65,10 @@ public final class EntryService {
         if (reserved.isFree()) {
             return reserved;
         }
-        return switch (reservation) {
-            case TemporaryReservation booking ->
-                    reservations.moveToEquivalentSpot(booking, lot, now).orElseThrow(NoFreeSpotException::new);
-            case PermanentReservation permanent -> firstFree(lot.spotsNearestTo(reserved), reserved.type(), now);
-        };
+        if (reservation instanceof TemporaryReservation booking) {
+            return reservations.moveToEquivalentSpot(booking, lot, now).orElseThrow(NoFreeSpotException::new);
+        }
+        return firstFree(lot.spotsNearestTo(reserved), reserved.type(), now);
     }
 
     private ParkingSpot firstFree(List<ParkingSpot> spots, SpotType type, Instant now) {

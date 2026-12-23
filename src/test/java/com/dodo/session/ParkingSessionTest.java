@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotState;
 import com.dodo.lot.SpotType;
@@ -14,6 +15,7 @@ import com.dodo.vehicle.PlateNumber;
 import com.dodo.vehicle.Vehicle;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -23,7 +25,8 @@ class ParkingSessionTest {
     private static final Instant ENTRY = Instant.parse("2027-01-15T10:00:00Z");
 
     private final Vehicle vehicle = new Vehicle(new PlateNumber("CB1234AB"));
-    private final ParkingSpot spot = new ParkingSpot("A1", SpotType.STANDARD);
+    private final ParkingSpot spot = new ParkingLot("Center", ZoneId.of("Europe/Sofia"))
+            .addZone("A").addSpot("1", SpotType.STANDARD);
     private ParkingSession session;
 
     @BeforeEach
