@@ -25,6 +25,15 @@ public interface ReservationRepository extends JpaRepository<Reservation, UUID> 
             """)
     List<Reservation> findActiveStartingBy(UUID lotId, Instant moment);
 
+    /** Spots that a reservation claims for some part of the period. */
+    @Query("""
+            select r.spot.id from Reservation r
+            where r.spot.zone.lot.id = :lotId
+              and r.status in (ReservationStatus.ACTIVE, ReservationStatus.USED)
+              and r.start < :end and (r.end is null or r.end > :start)
+            """)
+    List<UUID> findSpotIdsClaimed(UUID lotId, Instant start, Instant end);
+
     /** Spots that another reservation claims for some part of the period. */
     @Query("""
             select r.spot.id from Reservation r

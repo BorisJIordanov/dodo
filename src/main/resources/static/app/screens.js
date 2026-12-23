@@ -1,20 +1,21 @@
 // The screens. Each one turns the loaded data into page elements.
 
+import { bookingForm } from './booking.js';
 import { h, s } from './dom.js';
 import {
   capitalise, formatDate, formatDay, formatDuration, formatMoney, formatMonth, formatPeriod, formatPlate, formatTime,
   parseDate,
 } from './format.js';
-import { holdOf, isInside, nextBooking, stateOf } from './rules.js';
+import { holdOf, isInside, LIMITS, stateOf, upcomingBookings } from './rules.js';
 
 export function parkingScreen(data) {
   const inside = data.sessions.filter(isInside);
-  const booking = nextBooking(data.reservations);
+  const [booking] = upcomingBookings(data.reservations);
   return [
     ...(inside.length > 0 ? inside.map(session => parkedCar(session, data.readAt)) : [emptySpot(data.vehicles)]),
-    booking && h('section', { class: 'sheet' },
-      h('h2', null, 'Следваща резервация'),
-      bookingCard(booking)),
+    h('section', { class: 'sheet' },
+      booking && h('h2', null, 'Следваща резервация'),
+      booking ? bookingCard(booking) : bookLink()),
   ];
 }
 
@@ -121,7 +122,9 @@ function visit(session) {
 
 const fact = (name, value) => h('div', null, h('dt', null, name), h('dd', null, value));
 
-export function reservationsScreen(data) {
+const bookLink = () => h('a', { class: 'button', href: '#book' }, 'Запази място');
+
+export function reservationsScreen(data, { onCancel }) {
   const now = new Date();
   const current = data.reservations.filter(reservation => stateOf(reservation, now) === 'ACTIVE').reverse();
   const past = data.reservations.filter(reservation => stateOf(reservation, now) !== 'ACTIVE');
@@ -130,8 +133,9 @@ export function reservationsScreen(data) {
     h('section', { class: 'sheet' },
       h('h2', null, 'Предстоящи'),
       current.length > 0
-        ? current.map(bookingCard)
-        : h('p', null, 'Нямате предстоящи резервации. Операторът на паркинга може да ви запази място.')),
+        ? current.map(reservation => bookingCard(reservation, onCancel))
+        : h('p', null, 'Нямате предстоящи резервации.'),
+      bookLink()),
     h('section', { class: 'sheet' },
       h('h2', null, 'Абонаменти'),
       data.subscriptions.length > 0
@@ -148,7 +152,19 @@ export function reservationsScreen(data) {
 
 const OUTCOME = { USED: 'Използвана', CANCELLED: 'Отказана', EXPIRED: 'Изтекла' };
 
-function bookingCard(reservation) {
+export function bookScreen(data, actions) {
+  const obstacle = data.vehicles.length === 0
+    ? 'Входът ви познава по колата, а още нямате регистрирана. Кажете номера ѝ на оператора на паркинга.'
+    : upcomingBookings(data.reservations).length >= LIMITS.upcoming
+      ? `Вече имате ${LIMITS.upcoming} предстоящи резервации. Откажете някоя, за да запазите друго място.` : null;
+  return [
+    title('Запази място'),
+    obstacle ? h('p', { class: 'sheet' }, obstacle) : bookingForm(actions),
+  ];
+}
+
+/** @param onCancel leaves out the cancel button when missing. Permanent spots never have one. */
+function bookingCard(reservation, onCancel) {
   const permanent = reservation.kind === 'PERMANENT';
   const hold = permanent ? null : holdOf(reservation);
   return h('article', { class: 'booking' },
@@ -158,7 +174,25 @@ function bookingCard(reservation) {
       h('p', null, permanent ? `Постоянно място ${formatPeriod(reservation.start, reservation.end)}`
         : capitalise(formatPeriod(reservation.start, reservation.end))),
       h('p', { class: 'quiet' }, `Зона ${reservation.zone}. `
-        + (permanent ? '' : `Пазим мястото от ${formatTime(hold.from)} до ${formatTime(hold.until)}.`))));
+        + (permanent ? '' : `Пазим мястото от ${formatTime(hold.from)} до ${formatTime(hold.until)}.`)),
+      onCancel && !permanent && cancelButton(() => onCancel(reservation))));
+}
+
+/** Asks once more on the spot, because a cancelled booking cannot be brought back. */
+function cancelButton(onConfirm) {
+  const question = h('details', { class: 'cancel' },
+    h('summary', null, 'Откажи'),
+    h('p', null, 'Мястото ще бъде дадено на друг.'),
+    h('p', { class: 'answer', role: 'alert' }),
+    h('button', { type: 'button', class: 'danger', onclick: confirm }, 'Да, откажи резервацията'));
+  return question;
+
+  async function confirm(event) {
+    const button = event.target;
+    button.disabled = true;
+    question.querySelector('.answer').textContent = await onConfirm() ?? '';
+    button.disabled = false;
+  }
 }
 
 function subscriptionRow(subscription, now) {

@@ -2,14 +2,17 @@
 
 import * as api from './api.js';
 import { formatDay, formatDuration, formatTime } from './format.js';
-import { parkingScreen, profileScreen, reservationsScreen, signInScreen, visitsScreen } from './screens.js';
+import {
+  bookScreen, parkingScreen, profileScreen, reservationsScreen, signInScreen, visitsScreen,
+} from './screens.js';
 
 const REFRESH_EVERY = 60_000;
 const SCREENS = {
   parking: parkingScreen,
   visits: visitsScreen,
-  reservations: reservationsScreen,
-  profile: data => profileScreen(data, {
+  reservations: loaded => reservationsScreen(loaded, { onCancel: cancel }),
+  book: loaded => bookScreen(loaded, { onBooked: showBooked, onSignedOut: askToSignIn }),
+  profile: loaded => profileScreen(loaded, {
     onSignOut: leave, onChangePassword: changePassword, onInstall: installPrompt && install,
   }),
 };
@@ -21,6 +24,8 @@ const notice = document.getElementById('notice');
 let data = null;
 let installPrompt = null;
 let refreshing = false;
+/** Whether the notice is about something just done, which the next screen does not need. */
+let brief = false;
 
 function currentTab() {
   const name = location.hash.slice(1);
@@ -35,7 +40,7 @@ function render() {
   } else if (data) {
     const tab = currentTab();
     for (const link of tabs.children) {
-      if (link.hash === `#${tab}`) link.setAttribute('aria-current', 'page');
+      if (link.hash === `#${tab === 'book' ? 'reservations' : tab}`) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
     }
     view.replaceChildren(...SCREENS[tab](data).filter(Boolean));
@@ -61,8 +66,7 @@ async function refresh() {
     if (currentTab() === 'parking' || (changed && !view.querySelector('form'))) render();
   } catch (error) {
     if (error instanceof api.SignedOut) {
-      leave();
-      say('Влезте отново, за да продължите.');
+      askToSignIn();
     } else {
       sayStale(error instanceof api.Offline ? 'Няма връзка.' : 'dodo не отговаря в момента.');
     }
@@ -76,7 +80,8 @@ function sayStale(reason) {
     : `${reason} Ще опитаме пак след малко.`);
 }
 
-function say(text) {
+function say(text, isBrief = false) {
+  brief = isBrief;
   notice.hidden = !text;
   notice.textContent = text ?? '';
 }
@@ -114,8 +119,7 @@ async function submit(form, action, refusals) {
     answer.textContent = await action(new FormData(form)) ?? '';
   } catch (error) {
     if (error instanceof api.SignedOut) {
-      leave();
-      say('Влезте отново, за да продължите.');
+      askToSignIn();
     } else if (error instanceof api.Offline) {
       answer.textContent = 'Няма връзка. Опитайте пак.';
     } else {
@@ -124,6 +128,44 @@ async function submit(form, action, refusals) {
   } finally {
     button.disabled = false;
   }
+}
+
+function showBooked(reservation) {
+  keep(reservation);
+  // Replaces the form, so that going back does not open it again.
+  history.replaceState(null, '', '#reservations');
+  render();
+  scrollTo(0, 0);
+  say(`Запазено: място ${reservation.spot}, зона ${reservation.zone}.`, true);
+}
+
+/** @return what went wrong, or nothing */
+async function cancel(reservation) {
+  try {
+    keep(await api.cancel(reservation.id));
+    render();
+    say('Резервацията е отказана.', true);
+    return null;
+  } catch (error) {
+    if (error instanceof api.SignedOut) return askToSignIn();
+    if (error instanceof api.Offline) return 'Няма връзка. Опитайте пак.';
+    refresh();
+    return 'Резервацията вече не може да се откаже.';
+  }
+}
+
+/** Shows a changed reservation at once, before the next refresh. */
+function keep(reservation) {
+  const others = data.reservations.filter(other => other.id !== reservation.id);
+  data = {
+    ...data,
+    reservations: [reservation, ...others].sort((a, b) => new Date(b.start) - new Date(a.start)),
+  };
+}
+
+function askToSignIn() {
+  leave();
+  say('Влезте отново, за да продължите.');
 }
 
 function leave() {
@@ -140,6 +182,7 @@ async function install() {
 }
 
 addEventListener('hashchange', () => {
+  if (brief) say(null);
   render();
   scrollTo(0, 0);
   view.focus({ preventScroll: true });
