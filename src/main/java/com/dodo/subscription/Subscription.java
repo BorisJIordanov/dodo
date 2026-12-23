@@ -47,11 +47,6 @@ public class Subscription extends PersistentEntity {
         return !day.isBefore(start) && day.isBefore(end);
     }
 
-    boolean overlaps(Subscription other) {
-        return user.equals(other.user()) && lot.equals(other.lot())
-                && start.isBefore(other.end()) && other.start().isBefore(end);
-    }
-
     public UserAccount user() {
         return user;
     }

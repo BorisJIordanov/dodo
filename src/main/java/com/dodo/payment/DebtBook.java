@@ -2,36 +2,36 @@ package com.dodo.payment;
 
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.PlateNumber;
-import java.util.ArrayList;
-import java.util.List;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Unpaid amounts per plate, collected when the car next leaves. */
-public final class DebtBook {
+@Service
+@Transactional
+public class DebtBook {
 
-    private final List<Debt> debts = new ArrayList<>();
+    private final DebtRepository debts;
+
+    public DebtBook(DebtRepository debts) {
+        this.debts = debts;
+    }
 
     public void add(Debt debt) {
-        debts.add(debt);
+        debts.save(debt);
     }
 
     public Money owedBy(PlateNumber plate) {
-        return owed(plate).stream().map(Debt::amount).reduce(Money.ZERO, Money::plus);
+        return debts.findByPlateAndCollectedByIsNull(plate).stream()
+                .map(Debt::amount)
+                .reduce(Money.ZERO, Money::plus);
     }
 
     /** Ties everything the plate owes to a payment that includes it. */
     void collect(PlateNumber plate, Payment payment) {
-        owed(plate).forEach(debt -> debt.collectWith(payment));
+        debts.findByPlateAndCollectedByIsNull(plate).forEach(debt -> debt.collectWith(payment));
     }
 
     void oweAgain(Payment payment) {
-        debts.stream()
-                .filter(debt -> debt.collectedBy().filter(payment::equals).isPresent())
-                .forEach(Debt::oweAgain);
-    }
-
-    private List<Debt> owed(PlateNumber plate) {
-        return debts.stream()
-                .filter(debt -> debt.plate().equals(plate) && debt.collectedBy().isEmpty())
-                .toList();
+        debts.findByCollectedBy(payment).forEach(Debt::oweAgain);
     }
 }

@@ -66,20 +66,6 @@ public abstract class Reservation extends PersistentEntity implements SpotHold {
         status = ReservationStatus.CANCELLED;
     }
 
-    /** Whether both reservations claim the same spot for some common moment. */
-    boolean conflictsWith(Reservation other) {
-        return spot.equals(other.spot()) && claimsSpot() && other.claimsSpot()
-                && startsBefore(other.end()) && other.startsBefore(end());
-    }
-
-    boolean claimsSpot() {
-        return status == ReservationStatus.ACTIVE || status == ReservationStatus.USED;
-    }
-
-    boolean startsBefore(Optional<Instant> moment) {
-        return moment.isEmpty() || start.isBefore(moment.get());
-    }
-
     void changeStatus(ReservationStatus newStatus) {
         requireActive();
         status = newStatus;

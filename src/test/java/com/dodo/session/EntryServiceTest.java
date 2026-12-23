@@ -5,27 +5,40 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.lot.ParkingSpot;
+import com.dodo.lot.SpotState;
 import com.dodo.reservation.PermanentBilling;
 import com.dodo.reservation.ReservationStatus;
 import com.dodo.reservation.TemporaryReservation;
 import com.dodo.subscription.Subscription;
+import com.dodo.subscription.SubscriptionRepository;
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.UserAccount;
-import com.dodo.vehicle.Vehicle;
 import java.time.LocalDate;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 class EntryServiceTest extends ParkingFixture {
 
-    private final UserAccount ana = user("ana");
-    private final UserAccount boss = user("boss");
+    @Autowired
+    private SubscriptionRepository subscriptions;
+    private UserAccount ana;
+    private UserAccount boss;
+
+    @BeforeEach
+    void saveUsers() {
+        ana = user("ana");
+        boss = user("boss");
+    }
 
     @Test
     void walkInGetsTheFirstUnreservedSpot() {
         givePermanentSpot(boss, spot1, PermanentBilling.FREE);
-        ParkingSession session = enter(car("CB1111AA"), NOON);
+        ParkingSession session = saved(enter(car("CB1111AA"), NOON));
         assertEquals(spot2, session.spot());
-        assertEquals(1, barrier.entries);
+        assertEquals(SpotState.OCCUPIED, stateOf(spot2));
+        assertEquals(1, barrier.entries());
     }
 
     @Test
@@ -34,7 +47,7 @@ class EntryServiceTest extends ParkingFixture {
         enter(car("CB1111AA"), NOON);
         enter(car("CB2222BB"), NOON);
         assertThrows(NoFreeSpotException.class, () -> enter(car("CB3333CC"), NOON));
-        assertEquals(2, barrier.entries);
+        assertEquals(2, barrier.entries());
     }
 
     @Test
@@ -45,20 +58,25 @@ class EntryServiceTest extends ParkingFixture {
 
     @Test
     void bookingHolderGetsTheReservedSpot() {
-        TemporaryReservation booking = new TemporaryReservation(ana, spot2, NOON, hours(3));
-        reservations.add(booking);
+        TemporaryReservation booking = book(ana, spot2, NOON, hours(3));
         assertEquals(spot2, enter(carOf(ana, "CB1111AA"), NOON).spot());
-        assertEquals(ReservationStatus.USED, booking.status());
+        assertEquals(ReservationStatus.USED, saved(booking).status());
+    }
+
+    @Test
+    void lateBookingHolderIsTreatedAsAWalkIn() {
+        TemporaryReservation booking = book(ana, spot2, NOON, hours(3));
+        assertEquals(spot1, enter(carOf(ana, "CB1111AA"), hours(1)).spot());
+        assertEquals(ReservationStatus.EXPIRED, saved(booking).status());
     }
 
     @Test
     void bookingMovesWhenItsSpotIsStillTaken() {
-        TemporaryReservation booking = new TemporaryReservation(ana, spot1, hours(2), hours(5));
-        reservations.add(booking);
+        TemporaryReservation booking = book(ana, spot1, hours(2), hours(5));
         enter(car("CB1111AA"), NOON);
         assertEquals(spot2, enter(carOf(ana, "CB2222BB"), hours(2)).spot());
-        assertEquals(spot2, booking.spot());
-        assertEquals(ReservationStatus.USED, booking.status());
+        assertEquals(spot2, saved(booking).spot());
+        assertEquals(ReservationStatus.USED, saved(booking).status());
     }
 
     @Test
@@ -67,33 +85,47 @@ class EntryServiceTest extends ParkingFixture {
         ParkingSession first = enter(carOf(boss, "CB1111AA"), NOON);
         ParkingSession second = enter(carOf(boss, "CB2222BB"), NOON);
         assertEquals(spot3, first.spot());
-        assertTrue(first.isCovered());
+        assertTrue(saved(first).isCovered());
         assertEquals(spot1, second.spot());
-        assertFalse(second.isCovered());
+        assertFalse(saved(second).isCovered());
+    }
+
+    @Test
+    void bossWhoseSpotIsTakenGetsAFreeSpotInTheSameZoneFirst() {
+        ParkingSpot inZoneB = addSpot("B", "1");
+        givePermanentSpot(boss, inZoneB, PermanentBilling.FREE);
+        ParkingSpot neighbour = addSpot("B", "2");
+        relocation.relocate(enter(car("CB1111AA"), NOON).id(), inZoneB.id(), NOON);
+        assertEquals(neighbour, enter(carOf(boss, "CB2222BB"), NOON).spot());
     }
 
     @Test
     void payingSpotHolderNeedsAnActiveSubscription() {
         givePermanentSpot(ana, spot3, PermanentBilling.SUBSCRIPTION);
-        Vehicle vehicle = carOf(ana, "CB1111AA");
-        ParkingSession session = enter(vehicle, NOON);
+        ParkingSession session = enter(carOf(ana, "CB1111AA"), NOON);
         assertEquals(spot3, session.spot());
         assertFalse(session.isCovered());
     }
 
     @Test
     void subscriberIsCoveredOnAnySpot() {
-        subscriptions.add(Subscription.monthly(ana, lot, LocalDate.of(2027, 1, 1), 1));
+        subscriptions.save(Subscription.monthly(ana, lot, LocalDate.of(2027, 1, 1), 1));
         ParkingSession session = enter(carOf(ana, "CB1111AA"), NOON);
         assertEquals(spot1, session.spot());
         assertTrue(session.isCovered());
     }
 
     @Test
+    void subscriptionEndsOnItsLastDay() {
+        subscriptions.save(Subscription.monthly(ana, lot, LocalDate.of(2026, 12, 15), 1));
+        assertFalse(enter(carOf(ana, "CB1111AA"), NOON).isCovered());
+    }
+
+    @Test
     void carAlreadyInsideKeepsItsPriceAfterAChange() {
-        tariffs.scheduleChange(hours(1), Money.of("5"), NOON);
-        ParkingSession before = enter(car("CB1111AA"), NOON);
-        ParkingSession after = enter(car("CB2222BB"), hours(1));
+        changePrice(hours(1), Money.of("5"), NOON);
+        ParkingSession before = saved(enter(car("CB1111AA"), NOON));
+        ParkingSession after = saved(enter(car("CB2222BB"), hours(1)));
         assertEquals(Money.of("6"), before.requestExit(hours(3)));
         assertEquals(Money.of("10"), after.requestExit(hours(3)));
     }

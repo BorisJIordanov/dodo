@@ -19,27 +19,15 @@ class SubscriptionTest {
     private static final LocalDate START = LocalDate.of(2027, 1, 15);
 
     private final UserAccount ana = new UserAccount("Ana", "ana@example.com", UserRole.DRIVER);
-    private final UserAccount ivan = new UserAccount("Ivan", "ivan@example.com", UserRole.DRIVER);
     private final ParkingLot lot = new ParkingLot("Center", ZoneId.of("Europe/Sofia"));
-    private final SubscriptionBook book = new SubscriptionBook();
 
     @Test
     void coversWholeMonthsFromTheStartDate() {
-        book.add(Subscription.monthly(ana, lot, START, 1));
-        assertFalse(book.hasActive(ana, START.minusDays(1)));
-        assertTrue(book.hasActive(ana, START));
-        assertTrue(book.hasActive(ana, LocalDate.of(2027, 2, 14)));
-        assertFalse(book.hasActive(ana, LocalDate.of(2027, 2, 15)));
-        assertFalse(book.hasActive(ivan, START));
-    }
-
-    @Test
-    void canBeRenewedButNotDoubled() {
-        book.add(Subscription.monthly(ana, lot, START, 1));
-        assertThrows(IllegalStateException.class,
-                () -> book.add(Subscription.monthly(ana, lot, START.plusDays(10), 1)));
-        book.add(Subscription.monthly(ana, lot, START.plusMonths(1), 1));
-        book.add(Subscription.monthly(ivan, lot, START, 1));
+        Subscription subscription = Subscription.monthly(ana, lot, START, 1);
+        assertFalse(subscription.covers(START.minusDays(1)));
+        assertTrue(subscription.covers(START));
+        assertTrue(subscription.covers(LocalDate.of(2027, 2, 14)));
+        assertFalse(subscription.covers(LocalDate.of(2027, 2, 15)));
     }
 
     @Test

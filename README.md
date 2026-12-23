@@ -31,7 +31,13 @@ mvn test
 DB_PASSWORD=<парола> docker compose up -d
 ```
 
-Приложението чете връзката от `DB_URL`, `DB_USER` и `DB_PASSWORD`.
+Приложението чете връзката от `DB_URL`, `DB_USER` и `DB_PASSWORD`. Все още няма истинска банка и бариера, затова се стартира с профила `demo`, който ги симулира:
+
+```
+DB_PASSWORD=<парола> SPRING_PROFILES_ACTIVE=demo mvn spring-boot:run
+```
+
+Засега стартирането само създава схемата, проверява я и приключва, защото няма API.
 
 ## Лиценз
 
