@@ -108,7 +108,7 @@ class OrmMappingTest extends PostgresTest {
         Debt debt = new Debt(car.plate(), Money.of("5"), correction);
         debt.collectWith(charge);
         PlateMatch match = new PlateMatch(MatchType.CLOSEST, Optional.of(session));
-        RecognitionEvent event = new RecognitionEvent(new PlateNumber("CB1112AA"), match, NOON);
+        RecognitionEvent event = new RecognitionEvent(lot, new PlateNumber("CB1112AA"), 87, match, NOON);
         List.of(subscription, session, otherSession, charge, refund, correction, debt, event)
                 .forEach(entities::persist);
         startFresh();

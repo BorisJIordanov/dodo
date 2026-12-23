@@ -112,7 +112,6 @@
 \begin{itemize}[leftmargin=1.5cm]
   \item Зареждане на електромобили (отделен тип паркомясто, тарифа по kWh)
   \item Поддръжка на множество паркинг обекти под един клиентски акаунт
-  \item Разпознаване на номер от допълнителен видео източник (напр. външен видео поток) като алтернативен режим на входния модул за разпознаване
 \end{itemize}
 
 \section{Функционалности}
@@ -143,7 +142,7 @@
 Backend framework & Spring Boot (Web, Data JPA, Security) & REST API и бизнес логика \\
 База данни & PostgreSQL & релационна СУБД с пълна транзакционна поддръжка \\
 ORM & Spring Data JPA / Hibernate & доменните класове са директно свързани с таблиците; миграции с Flyway \\
-Модул за разпознаване на номер & OpenCV (заснемане на кадри) + Tesseract (Tess4j) & входен източник: уеб камера, с алтернативен видео режим \\
+Модул за разпознаване на номер & OpenCV и FFmpeg (кадри) + Tesseract (текст), чрез JavaCV & източник, който се сменя по време на работа: уеб камера, телефон, видео файл или YouTube \\
 Контейнеризация & Docker / Podman Compose & приложение + база данни, изолирани на клиент \\
 Разгръщане & Собствена инфраструктура за основната разработка; отделна облачна виртуална машина на клиент & виж Глава 3 \\
 Автентикация & Spring Security + JWT & роли: Шофьор / Оператор / Администратор \\
@@ -173,7 +172,7 @@ Build система & Maven или Gradle & \\
 \end{center}
 
 \subsection{Основни доменни класове}
-\texttt{ParkingLot}, \texttt{Zone}, \texttt{ParkingSpot} (машина на състоянията), \texttt{Vehicle}, \texttt{ParkingSession}, \texttt{PlateRecognizer} (интерфейс), \texttt{BarrierController} (интерфейс), \texttt{Tariff} (интерфейс -- Strategy), \texttt{Payment}, \texttt{Subscription}, \texttt{Reservation} (абстрактен клас с наследници \texttt{TemporaryReservation} и \texttt{PermanentReservation}), \texttt{User}.
+\texttt{ParkingLot}, \texttt{Zone}, \texttt{ParkingSpot} (машина на състоянията), \texttt{Vehicle}, \texttt{ParkingSession}, \texttt{Camera}, \texttt{PlateReader}, \texttt{BarrierController} (интерфейс), \texttt{Tariff} (интерфейс -- Strategy), \texttt{Payment}, \texttt{Subscription}, \texttt{Reservation} (абстрактен клас с наследници \texttt{TemporaryReservation} и \texttt{PermanentReservation}), \texttt{User}.
 
 \subsection{Модел на разгръщане}
 Основната разработка и демонстрационната инстанция се поддържат на собствена инфраструктура, а всеки клиент получава изолирана инстанция в облака -- виж Глава 3 за детайли.
@@ -210,8 +209,8 @@ Build система & Maven или Gradle & \\
 \node[cls, below=1.4cm of spot] (session) {\textbf{ParkingSession} \nodepart{two} entryTime, exitTime, amount};
 \node[cls, left=1.3cm of session] (vehicle) {\textbf{Vehicle} \nodepart{two} plateNumber};
 
-\node[iface, below=1.6cm of vehicle, xshift=-1.2cm] (camera) {\textbf{\textless\textless interface\textgreater\textgreater}\\PlateRecognizer \nodepart{two} readPlate()};
-\path (camera.south) ++(-1.5cm,-2cm) node[cls] (webcam) {\textbf{Webcam-}\\\textbf{Recognizer}};
+\node[iface, below=1.6cm of vehicle, xshift=-1.2cm] (camera) {\textbf{Plate-}\\\textbf{Reader} \nodepart{two} read()};
+\path (camera.south) ++(-1.5cm,-2cm) node[cls] (webcam) {\textbf{Camera}};
 \path (camera.south) ++(1.5cm,-2cm) node[cls] (youtube) {\textbf{VideoFeed-}\\\textbf{Recognizer}};
 
 \node[iface, below=1.6cm of session, xshift=1.2cm] (tariff) {\textbf{\textless\textless interface\textgreater\textgreater}\\Tariff \nodepart{two} calculate()};
@@ -318,11 +317,11 @@ dodo/
   \item Доменен модел (включително резервации и месечни абонаменти) и логика в паметта, с unit тестове (без база данни)
   \item Свързване с PostgreSQL чрез Spring Data JPA
   \item REST API за влизане/излизане, сесии, тарифи
-  \item Интеграция на модула за разпознаване на номер (OpenCV + Tesseract) с уеб камера
+  \item Интеграция на модула за разпознаване на номер (OpenCV + Tesseract) с уеб камера, телефон или видео
   \item Docker Compose за приложение и база данни
   \item Разгръщане на инстанция в облака; проверка на изолацията между клиентски инстанции
   \item Endpoint-и за табло и репортинг
-  \item Разширения: зареждане на електромобили, алтернативен видео източник
+  \item Разширения: зареждане на електромобили
 \end{enumerate}
 
 \clearpage
@@ -370,7 +369,7 @@ dodo/
   \item \textbf{Observer} -- при събитие от входния модул или бариерата се уведомяват наблюдатели (например табло в реално време), без системата за вход/изход да знае кой слуша.
   \item \textbf{Factory} -- създаване на нова сесия/талон при влизане на МПС.
   \item \textbf{Repository} -- изолира достъпа до базата данни от доменната логика (виж Глава 3).
-  \item \textbf{Strategy (разпознаване)} -- интерфейс \texttt{PlateRecognizer} с реализации \texttt{WebcamRecognizer} и \texttt{VideoFeedRecognizer}, позволяващ смяна на входния източник без промяна на бизнес логиката.
+  \item \textbf{Сменяем видео източник} -- \texttt{Camera} пази своя \texttt{VideoSource}, а \texttt{VideoOpener} отваря всеки вид източник като еднаква поредица от кадри (\texttt{Video}). Разпознаването (\texttt{PlateReader}) и бизнес логиката не зависят от това откъде идват кадрите.
 \end{itemize}
 
 \section{Принципи на обектно-ориентирания дизайн}
@@ -432,7 +431,8 @@ payment & id, session\_id (FK), corrects\_payment\_id (FK, nullable), kind, stat
 user\_account & id, name, email (unique), role, password\_hash \\
 subscription & id, user\_id (FK), lot\_id (FK), start\_date, end\_date \\
 reservation & id, user\_id (FK), spot\_id (FK), kind, billing (nullable), start\_time, end\_time (nullable), status \\
-recognition\_event & id, session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, captured\_at \\
+camera & id, lot\_id (FK), name, direction, source\_kind, source\_address, switched\_on \\
+recognition\_event & id, lot\_id (FK, nullable), session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, confidence, captured\_at \\
 exit\_correction & id, charged\_session\_id (FK), actual\_session\_id (FK), refund\_payment\_id (FK, nullable), status, detected\_at, resolved\_at \\
 debt & id, plate\_number, amount, correction\_id (FK, nullable), collected\_by\_payment\_id (FK, nullable) \\
 \bottomrule
