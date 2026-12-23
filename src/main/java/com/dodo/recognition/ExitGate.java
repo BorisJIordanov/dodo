@@ -32,12 +32,15 @@ public class ExitGate {
         this.exits = exits;
     }
 
-    /** @return the result of the exit, or empty when an operator has to identify the car */
-    public Optional<ExitResult> leave(UUID lotId, PlateNumber read, Instant now) {
+    /**
+     * @param confidence how sure the camera was, from 0 to 100, or null if a person gave the plate
+     * @return the result of the exit, or empty when an operator has to identify the car
+     */
+    public Optional<ExitResult> leave(UUID lotId, PlateNumber read, Integer confidence, Instant now) {
         ParkingLot lot = lots.findById(lotId)
                 .orElseThrow(() -> new NotFoundException("Parking lot", lotId));
         PlateMatch match = matcher.match(read, sessions.findOpen(lot));
-        events.save(new RecognitionEvent(read, match, now));
+        events.save(new RecognitionEvent(lot, read, confidence, match, now));
         SpotRelease release = match.type() == MatchType.EXACT
                 ? SpotRelease.IMMEDIATELY
                 : SpotRelease.AFTER_CHECK;

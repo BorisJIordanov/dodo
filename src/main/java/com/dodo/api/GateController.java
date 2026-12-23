@@ -44,7 +44,7 @@ class GateController {
 
     @PostMapping("/exits")
     ExitView leave(@PathVariable UUID lotId, @Valid @RequestBody Departure request) {
-        return exits.leave(lotId, new PlateNumber(request.plate()), clock.instant())
+        return exits.leave(lotId, new PlateNumber(request.plate()), null, clock.instant())
                 .map(ExitView::of)
                 .orElse(ExitView.OPERATOR_NEEDED);
     }
