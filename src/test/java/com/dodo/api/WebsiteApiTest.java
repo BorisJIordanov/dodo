@@ -57,6 +57,7 @@ class WebsiteApiTest extends ApiTest {
         assertThat(logo).hasStatus(200);
         assertThat(logo.getResponse().getHeader("Content-Security-Policy")).startsWith("default-src 'self'");
         assertThat(get(null, "/")).hasStatus(200);
+        assertThat(get(null, "/console/index.html")).hasStatus(200);
         assertThat(get(null, "/anything-else")).hasStatus(401);
     }
 
