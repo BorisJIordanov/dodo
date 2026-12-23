@@ -54,6 +54,10 @@ public class ExitCorrection extends PersistentEntity {
         resolvedAt = now;
     }
 
+    public CorrectionStatus status() {
+        return status;
+    }
+
     public boolean isResolved() {
         return status == CorrectionStatus.RESOLVED;
     }
