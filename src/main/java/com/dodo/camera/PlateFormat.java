@@ -26,6 +26,13 @@ final class PlateFormat {
 
     /** @return the plate as it should be written, or empty if the text is not a Bulgarian plate */
     static Optional<String> bulgarian(String text) {
+        return fitted(text)
+                // The edge of the plate can look like one more thin character.
+                .or(() -> text.matches(".+[I1]") ? fitted(text.substring(0, text.length() - 1)) : Optional.empty())
+                .or(() -> text.matches("[I1].+") ? fitted(text.substring(1)) : Optional.empty());
+    }
+
+    private static Optional<String> fitted(String text) {
         String best = null;
         int fewest = MAX_CORRECTIONS + 1;
         for (int region = 1; region <= 2; region++) {

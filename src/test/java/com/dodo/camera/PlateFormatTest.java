@@ -17,6 +17,8 @@ class PlateFormatTest {
             "CBI234AB, CB1234AB",
             "CB12O4AB, CB1204AB",
             "CB1234A8, CB1234AB",
+            "CB1234ABI, CB1234AB",
+            "1CB1234AB, CB1234AB",
     })
     void putsLettersAndDigitsWhereTheyBelong(String read, String plate) {
         assertThat(PlateFormat.bulgarian(read)).contains(plate);
