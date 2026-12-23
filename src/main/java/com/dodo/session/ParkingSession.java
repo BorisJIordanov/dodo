@@ -99,7 +99,7 @@ public class ParkingSession extends PersistentEntity {
     }
 
     /** Undoes an exit that was really made by another car. The original entry time stays. */
-    void reopen() {
+    public void reopen() {
         requireStatus(SessionStatus.CLOSED);
         if (spotCheckPending) {
             spotCheckPending = false;

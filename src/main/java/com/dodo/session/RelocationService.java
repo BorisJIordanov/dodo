@@ -1,22 +1,28 @@
 package com.dodo.session;
 
-import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
+import com.dodo.lot.ParkingSpotRepository;
 import com.dodo.reservation.Reservation;
 import com.dodo.reservation.ReservationBook;
 import com.dodo.reservation.TemporaryReservation;
 import com.dodo.tariff.PenaltyTariff;
 import java.time.Instant;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 /** Corrects the records when a car stands on another spot than the one it was given. */
-public final class RelocationService {
+@Service
+public class RelocationService {
 
-    private final ParkingLot lot;
+    private final SessionRepository sessions;
+    private final ParkingSpotRepository spots;
     private final ReservationBook reservations;
 
-    public RelocationService(ParkingLot lot, ReservationBook reservations) {
-        this.lot = lot;
+    public RelocationService(SessionRepository sessions, ParkingSpotRepository spots, ReservationBook reservations) {
+        this.sessions = sessions;
+        this.spots = spots;
         this.reservations = reservations;
     }
 
@@ -26,7 +32,15 @@ public final class RelocationService {
      *
      * @return the booking that is left without a usable spot, if no equivalent one was free
      */
-    public Optional<TemporaryReservation> relocate(ParkingSession session, ParkingSpot actualSpot, Instant now) {
+    @Transactional
+    public Optional<TemporaryReservation> relocate(UUID sessionId, UUID actualSpotId, Instant now) {
+        ParkingSession session = sessions.lock(sessionId).orElseThrow();
+        ParkingSpot actualSpot = spots.findById(actualSpotId).orElseThrow();
+        if (!actualSpot.zone().lot().equals(session.spot().zone().lot())) {
+            throw new IllegalArgumentException("The spot is in another parking lot");
+        }
+        spots.lock(session.spot(), actualSpot);
+
         Optional<Reservation> othersHold = reservations.holdOn(actualSpot, now)
                 .filter(hold -> !hold.isHeldBy(session.vehicle()));
         session.moveTo(actualSpot);
@@ -34,10 +48,16 @@ public final class RelocationService {
             return Optional.empty();
         }
         if (othersHold.get() instanceof TemporaryReservation booking) {
-            boolean moved = reservations.moveToEquivalentSpot(booking, lot, now).isPresent();
+            boolean moved = reservations.moveToEquivalentSpot(booking, now).isPresent();
             return moved ? Optional.empty() : Optional.of(booking);
         }
         session.applyPenalty(PenaltyTariff.DEFAULT_MULTIPLIER);
         return Optional.empty();
+    }
+
+    /** An operator has seen that the spot is empty after an uncertain exit. */
+    @Transactional
+    public void confirmSpotEmpty(UUID sessionId) {
+        sessions.lock(sessionId).orElseThrow().confirmSpotEmpty();
     }
 }

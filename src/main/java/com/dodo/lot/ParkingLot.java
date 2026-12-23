@@ -48,17 +48,6 @@ public class ParkingLot extends PersistentEntity {
         return zone;
     }
 
-    /** All spots, starting with those in the same zone as the given spot. */
-    public List<ParkingSpot> spotsNearestTo(ParkingSpot spot) {
-        List<ParkingSpot> sameZone = new ArrayList<>();
-        List<ParkingSpot> otherZones = new ArrayList<>();
-        for (Zone zone : zones) {
-            (zone.spots().contains(spot) ? sameZone : otherZones).addAll(zone.spots());
-        }
-        sameZone.addAll(otherZones);
-        return sameZone;
-    }
-
     public List<ParkingSpot> spots() {
         return zones.stream().flatMap(zone -> zone.spots().stream()).toList();
     }

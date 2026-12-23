@@ -10,34 +10,40 @@ import com.dodo.payment.CorrectionService;
 import com.dodo.payment.Debt;
 import com.dodo.payment.DebtBook;
 import com.dodo.payment.ExitCorrection;
+import com.dodo.payment.ExitCorrectionRepository;
 import com.dodo.payment.ExitResult;
-import com.dodo.payment.ExitService;
-import com.dodo.payment.FakeGateway;
-import com.dodo.payment.PaymentLedger;
 import com.dodo.payment.PaymentOutcomeUnknownException;
+import com.dodo.payment.PaymentRepository;
+import com.dodo.payment.PaymentStatus;
 import com.dodo.session.ParkingFixture;
 import com.dodo.session.ParkingSession;
 import com.dodo.session.SessionStatus;
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.PlateNumber;
-import com.dodo.vehicle.Vehicle;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /** Ana leaves, but the camera reads a plate that is closer to Boris's car. */
 class PlateMixUpTest extends ParkingFixture {
 
-    private final PaymentLedger ledger = new PaymentLedger();
-    private final DebtBook debts = new DebtBook();
-    private final FakeGateway gateway = new FakeGateway();
-    private final ExitService exits = new ExitService(ledger, debts, gateway, barrier);
-    private final ExitGate gate = new ExitGate(new PlateMatcher(), sessions, exits);
-    private final CorrectionService corrections = new CorrectionService(sessions, ledger, debts, gateway);
+    @Autowired
+    private PaymentRepository payments;
+    @Autowired
+    private DebtBook debts;
+    @Autowired
+    private ExitGate exitGate;
+    @Autowired
+    private CorrectionService corrections;
+    @Autowired
+    private ExitCorrectionRepository savedCorrections;
+    @Autowired
+    private RecognitionEventRepository events;
 
-    private final Vehicle ana = car("CB1234AB");
-    private final Vehicle boris = car("CB1288AB");
+    private final PlateNumber ana = car("CB1234AB");
+    private final PlateNumber boris = car("CB1288AB");
     private final PlateNumber misread = new PlateNumber("CB1238AB");
     private final PlateNumber badMisread = new PlateNumber("CB1298AB");
 
@@ -45,79 +51,80 @@ class PlateMixUpTest extends ParkingFixture {
     void operatorIsNeededWhenBothCarsAreEquallyClose() {
         enter(ana, NOON);
         enter(boris, NOON);
-        assertEquals(Optional.empty(), gate.leave(misread, hours(1)));
-        assertEquals(0, barrier.exits);
+        assertEquals(Optional.empty(), leave(misread, hours(1)));
+        assertEquals(0, barrier.exits());
+        assertEquals(MatchType.NONE, events.findAll().getFirst().matchType());
     }
 
     @Test
     void wrongCarIsLetGoAndItsSpotIsNotGivenAway() {
         enter(ana, NOON);
         ParkingSession borisSession = enter(boris, NOON);
-        assertEquals(Optional.of(ExitResult.LEFT), gate.leave(badMisread, hours(1)));
-        assertEquals(SessionStatus.CLOSED, borisSession.status());
-        assertEquals(SpotState.OCCUPIED, borisSession.spot().state());
+        assertEquals(Optional.of(ExitResult.LEFT), leave(badMisread, hours(1)));
+        assertEquals(SessionStatus.CLOSED, saved(borisSession).status());
+        assertEquals(SpotState.OCCUPIED, stateOf(borisSession.spot()));
     }
 
     @Test
     void overpaymentIsRefundedAndTheOtherDriverLeavesNormally() {
         ParkingSession borisSession = enter(boris, NOON);
         ParkingSession anaSession = enter(ana, hours(3));
-        gate.leave(badMisread, hours(4));
+        leave(badMisread, hours(4));
 
-        ExitCorrection correction = corrections.correct(borisSession, anaSession, hours(5));
-        assertFalse(correction.isResolved());
-        corrections.refund(correction, hours(5));
+        ExitCorrection correction = corrections.correct(borisSession.id(), anaSession.id(), hours(5));
+        assertFalse(isResolved(correction));
+        corrections.refund(correction.id(), hours(5));
 
-        assertTrue(correction.isResolved());
+        assertTrue(isResolved(correction));
         assertEquals(List.of(Money.of("6")), List.copyOf(gateway.refunded.values()));
-        assertEquals(Optional.of(hours(4)), anaSession.exitTime());
-        assertEquals(SpotState.FREE, anaSession.spot().state());
+        assertEquals(Optional.of(hours(4)), saved(anaSession).exitTime());
+        assertEquals(SpotState.FREE, stateOf(anaSession.spot()));
 
-        assertEquals(Optional.of(ExitResult.LEFT), gate.leave(boris.plate(), hours(6)));
-        assertEquals(Money.of("12"), ledger.successfulCharge(borisSession).orElseThrow().amount());
-        assertEquals(SpotState.FREE, borisSession.spot().state());
+        assertEquals(Optional.of(ExitResult.LEFT), leave(boris, hours(6)));
+        assertEquals(Money.of("12"), charged(borisSession));
+        assertEquals(SpotState.FREE, stateOf(borisSession.spot()));
     }
 
     @Test
     void underpaymentIsCollectedAtTheNextVisit() {
         ParkingSession anaSession = enter(ana, NOON);
         ParkingSession borisSession = enter(boris, hours(3));
-        gate.leave(badMisread, hours(4));
+        leave(badMisread, hours(4));
 
-        assertTrue(corrections.correct(borisSession, anaSession, hours(5)).isResolved());
-        assertEquals(Money.of("6"), debts.owedBy(ana.plate()));
+        assertTrue(corrections.correct(borisSession.id(), anaSession.id(), hours(5)).isResolved());
+        assertEquals(Money.of("6"), debts.owedBy(ana));
 
         ParkingSession nextVisit = enter(ana, hours(24));
-        gate.leave(ana.plate(), hours(25));
-        assertEquals(Money.of("8"), ledger.successfulCharge(nextVisit).orElseThrow().amount());
-        assertEquals(Money.ZERO, debts.owedBy(ana.plate()));
+        leave(ana, hours(25));
+        assertEquals(Money.of("8"), charged(nextVisit));
+        assertEquals(Money.ZERO, debts.owedBy(ana));
     }
 
     @Test
     void debtPaidByTheWrongDriverIsOwedAgain() {
-        debts.add(new Debt(boris.plate(), Money.of("5"), null));
+        debts.add(new Debt(boris, Money.of("5"), null));
         ParkingSession borisSession = enter(boris, NOON);
         ParkingSession anaSession = enter(ana, NOON);
-        gate.leave(badMisread, hours(1));
+        leave(badMisread, hours(1));
 
-        ExitCorrection correction = corrections.correct(borisSession, anaSession, hours(2));
+        ExitCorrection correction = corrections.correct(borisSession.id(), anaSession.id(), hours(2));
         assertEquals(Money.of("5"), correction.refund().orElseThrow().amount());
-        assertEquals(Money.of("5"), debts.owedBy(boris.plate()));
+        assertEquals(Money.of("5"), debts.owedBy(boris));
     }
 
     @Test
     void refundCanBeRepeatedWhenTheBankDoesNotAnswer() {
         ParkingSession borisSession = enter(boris, NOON);
         ParkingSession anaSession = enter(ana, hours(3));
-        gate.leave(badMisread, hours(4));
-        ExitCorrection correction = corrections.correct(borisSession, anaSession, hours(5));
+        leave(badMisread, hours(4));
+        ExitCorrection correction = corrections.correct(borisSession.id(), anaSession.id(), hours(5));
 
         gateway.losesAnswer = true;
-        assertThrows(PaymentOutcomeUnknownException.class, () -> corrections.refund(correction, hours(5)));
-        assertFalse(correction.isResolved());
+        assertThrows(PaymentOutcomeUnknownException.class, () -> corrections.refund(correction.id(), hours(5)));
+        assertFalse(isResolved(correction));
         gateway.losesAnswer = false;
-        corrections.refund(correction, hours(5));
-        assertTrue(correction.isResolved());
+        corrections.refund(correction.id(), hours(5));
+        assertTrue(isResolved(correction));
         assertEquals(1, gateway.refunded.size());
     }
 
@@ -125,9 +132,21 @@ class PlateMixUpTest extends ParkingFixture {
     void cannotBlameACarThatEnteredLater() {
         ParkingSession borisSession = enter(boris, NOON);
         Instant exit = hours(1);
-        gate.leave(badMisread, exit);
+        leave(badMisread, exit);
         ParkingSession later = enter(ana, hours(2));
-        assertThrows(IllegalStateException.class, () -> corrections.correct(borisSession, later, hours(3)));
-        assertEquals(SessionStatus.CLOSED, borisSession.status());
+        assertThrows(IllegalStateException.class, () -> corrections.correct(borisSession.id(), later.id(), hours(3)));
+        assertEquals(SessionStatus.CLOSED, saved(borisSession).status());
+    }
+
+    private Optional<ExitResult> leave(PlateNumber read, Instant now) {
+        return exitGate.leave(lot.id(), read, now);
+    }
+
+    private Money charged(ParkingSession session) {
+        return payments.findCharge(session, PaymentStatus.SUCCEEDED).orElseThrow().amount();
+    }
+
+    private boolean isResolved(ExitCorrection correction) {
+        return savedCorrections.findById(correction.id()).orElseThrow().isResolved();
     }
 }

@@ -142,7 +142,7 @@
 Език & Java 21 & LTS версия \\
 Backend framework & Spring Boot (Web, Data JPA, Security) & REST API и бизнес логика \\
 База данни & PostgreSQL & релационна СУБД с пълна транзакционна поддръжка \\
-ORM & Spring Data JPA / Hibernate & \\
+ORM & Spring Data JPA / Hibernate & доменните класове са директно свързани с таблиците; миграции с Flyway \\
 Модул за разпознаване на номер & OpenCV (заснемане на кадри) + Tesseract (Tess4j) & входен източник: уеб камера, с алтернативен видео режим \\
 Контейнеризация & Docker / Podman Compose & приложение + база данни, изолирани на клиент \\
 Разгръщане & Собствена инфраструктура за основната разработка; отделна облачна виртуална машина на клиент & виж Глава 3 \\
@@ -296,7 +296,6 @@ Build система & Maven или Gradle & \\
 \draw[rel] (correction.north west) -- (session.south east);
 \draw[rel] (payment) -- (session);
 \draw[rel] (sub) -- (user);
-\draw[rel] (sub) -- (tariff);
 \end{tikzpicture}
 \end{center}
 
@@ -422,20 +421,20 @@ public class ParkingSpot {
 \textbf{Таблица} & \textbf{Описание на полетата} \\
 \midrule
 \endhead
-parking\_lot & id, name, client\_id, address \\
+parking\_lot & id, name, client\_id, address, time\_zone \\
 zone & id, lot\_id (FK), name \\
 parking\_spot & id, zone\_id (FK), code, type [standard/ev], state \\
 vehicle & id, plate\_number (unique), owner\_user\_id (FK, nullable) \\
-parking\_session & id, spot\_id (FK), vehicle\_id (FK), entry\_time, exit\_time, tariff\_version\_id (FK), status, total\_amount \\
+parking\_session & id, spot\_id (FK), vehicle\_id (FK), entry\_time, exit\_time, tariff\_version\_id (FK), pricing, penalty\_multiplier, status, total\_amount, spot\_check\_pending \\
 tariff & id, lot\_id (FK), name, type \\
-tariff\_version & id, tariff\_id (FK), valid\_from, rate, config (jsonb) \\
-payment & id, session\_id (FK), corrects\_payment\_id (FK, nullable), kind, status, amount, method, provider\_ref, idempotency\_key, created\_at, paid\_at \\
-user\_account & id, name, email (unique), role, password\_hash \\
-subscription & id, user\_id (FK), lot\_id (FK), tariff\_id (FK), start\_date, end\_date \\
+tariff\_version & id, tariff\_id (FK), valid\_from, rate \\
+payment & id, session\_id (FK), corrects\_payment\_id (FK, nullable), kind, status, amount, provider\_ref, idempotency\_key, created\_at, paid\_at \\
+user\_account & id, name, email (unique), role \\
+subscription & id, user\_id (FK), lot\_id (FK), start\_date, end\_date \\
 reservation & id, user\_id (FK), spot\_id (FK), kind, billing (nullable), start\_time, end\_time (nullable), status \\
-recognition\_event & id, session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, confidence, captured\_at \\
-exit\_correction & id, charged\_session\_id (FK), actual\_session\_id (FK, nullable), payment\_id (FK, nullable), status, detected\_at, resolved\_at \\
-debt & id, plate\_number, amount, correction\_id (FK), settled\_by\_payment\_id (FK, nullable) \\
+recognition\_event & id, session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, captured\_at \\
+exit\_correction & id, charged\_session\_id (FK), actual\_session\_id (FK), refund\_payment\_id (FK, nullable), status, detected\_at, resolved\_at \\
+debt & id, plate\_number, amount, correction\_id (FK, nullable), collected\_by\_payment\_id (FK, nullable) \\
 \bottomrule
 \end{longtable}
 
@@ -450,7 +449,7 @@ debt & id, plate\_number, amount, correction\_id (FK), settled\_by\_payment\_id 
 \end{itemize}
 
 \section{Достъп до данните -- Repository слой}
-Достъпът до базата данни се изолира чрез Spring Data JPA репозитории, които връщат доменни обекти, а не редове от таблици. Това позволява смяна на СУБД или на ORM слоя без промяна на бизнес логиката.
+Достъпът до базата данни се изолира чрез Spring Data JPA репозитории, които връщат доменни обекти, а не редове от таблици. Доменните класове са и JPA entity класове, без отделен слой за преобразуване. Правилата за консистентност се налагат и от ограниченията в базата.
 
 \section{Примерни заявки}
 {\small
