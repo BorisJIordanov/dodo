@@ -1,5 +1,7 @@
 package com.dodo.reservation;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.InvalidInputException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotHold;
@@ -43,7 +45,7 @@ public abstract class Reservation extends PersistentEntity implements SpotHold {
         this.spot = Objects.requireNonNull(spot, "spot");
         this.start = Objects.requireNonNull(start, "start");
         if (end != null && !end.isAfter(start)) {
-            throw new IllegalArgumentException("Reservation must end after it starts");
+            throw new InvalidInputException("Reservation must end after it starts");
         }
         this.end = end;
     }
@@ -78,7 +80,7 @@ public abstract class Reservation extends PersistentEntity implements SpotHold {
 
     private void requireActive() {
         if (status != ReservationStatus.ACTIVE) {
-            throw new IllegalStateException("Reservation is " + status);
+            throw new ConflictException("Reservation is " + status);
         }
     }
 

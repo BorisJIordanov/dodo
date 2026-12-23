@@ -55,13 +55,13 @@ public class ExitService {
         }
         barrier.openExit();
         transaction.executeWithoutResult(
-                status -> sessions.lock(sessionId).orElseThrow().close(now, release));
+                status -> sessions.lock(sessionId).close(now, release));
         return ExitResult.LEFT;
     }
 
     /** @return the payment to charge, or empty when nothing is due */
     private Optional<Payment> preparePayment(UUID sessionId, Instant now) {
-        ParkingSession session = sessions.lock(sessionId).orElseThrow();
+        ParkingSession session = sessions.lock(sessionId);
         if (session.status() == SessionStatus.PAID) {
             return Optional.empty();
         }
@@ -81,7 +81,7 @@ public class ExitService {
     }
 
     private void recordOutcome(UUID sessionId, UUID paymentId, Optional<String> providerRef, Instant now) {
-        ParkingSession session = sessions.lock(sessionId).orElseThrow();
+        ParkingSession session = sessions.lock(sessionId);
         Payment payment = payments.findById(paymentId).orElseThrow();
         if (payment.status() != PaymentStatus.PENDING) {
             // A repeated attempt for the same payment has already recorded the answer.

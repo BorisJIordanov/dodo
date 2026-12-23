@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.ConflictException;
 import com.dodo.lot.SpotState;
 import com.dodo.payment.CorrectionService;
 import com.dodo.payment.Debt;
@@ -134,7 +135,7 @@ class PlateMixUpTest extends ParkingFixture {
         Instant exit = hours(1);
         leave(badMisread, exit);
         ParkingSession later = enter(ana, hours(2));
-        assertThrows(IllegalStateException.class, () -> corrections.correct(borisSession.id(), later.id(), hours(3)));
+        assertThrows(ConflictException.class, () -> corrections.correct(borisSession.id(), later.id(), hours(3)));
         assertEquals(SessionStatus.CLOSED, saved(borisSession).status());
     }
 

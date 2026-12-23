@@ -1,5 +1,6 @@
 package com.dodo.lot;
 
+import com.dodo.common.ConflictException;
 import com.dodo.common.PersistentEntity;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Entity;
@@ -34,7 +35,7 @@ public class Zone extends PersistentEntity {
 
     public ParkingSpot addSpot(String code, SpotType type) {
         if (spots.stream().anyMatch(spot -> spot.code().equals(code))) {
-            throw new IllegalArgumentException("Zone " + name + " already has spot " + code);
+            throw new ConflictException("Zone " + name + " already has spot " + code);
         }
         ParkingSpot spot = new ParkingSpot(this, code, type);
         spots.add(spot);

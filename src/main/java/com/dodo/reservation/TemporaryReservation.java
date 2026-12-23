@@ -1,5 +1,6 @@
 package com.dodo.reservation;
 
+import com.dodo.common.ConflictException;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.vehicle.UserAccount;
 import jakarta.persistence.DiscriminatorValue;
@@ -33,7 +34,7 @@ public class TemporaryReservation extends Reservation {
     /** Marks the reservation as used when its holder arrives. */
     public void use(Instant now) {
         if (!holdsAt(now)) {
-            throw new IllegalStateException("Reservation is not in force");
+            throw new ConflictException("Reservation is not in force");
         }
         changeStatus(ReservationStatus.USED);
     }

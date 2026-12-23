@@ -3,6 +3,7 @@ package com.dodo.tariff;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.dodo.common.InvalidInputException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
@@ -33,13 +34,13 @@ class TariffTest {
         Tariff hourly = new HourlyTariff(Money.of("2"));
         assertEquals(Money.of("8"), new PenaltyTariff(hourly).calculate(Duration.ofHours(2)));
         assertEquals(Money.of("6"), new PenaltyTariff(hourly, new BigDecimal("1.5")).calculate(Duration.ofHours(2)));
-        assertThrows(IllegalArgumentException.class, () -> new PenaltyTariff(hourly, new BigDecimal("0.5")));
+        assertThrows(InvalidInputException.class, () -> new PenaltyTariff(hourly, new BigDecimal("0.5")));
     }
 
     @Test
     void rejectsNegativeRatesAndStays() {
-        assertThrows(IllegalArgumentException.class, () -> new HourlyTariff(Money.of("-1")));
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class, () -> new HourlyTariff(Money.of("-1")));
+        assertThrows(InvalidInputException.class,
                 () -> new HourlyTariff(Money.of("1")).calculate(Duration.ofMinutes(-1)));
     }
 }

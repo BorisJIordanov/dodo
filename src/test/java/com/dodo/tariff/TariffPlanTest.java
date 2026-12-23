@@ -3,6 +3,8 @@ package com.dodo.tariff;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.InvalidInputException;
 import com.dodo.lot.ParkingLot;
 import java.time.Duration;
 import java.time.Instant;
@@ -29,13 +31,13 @@ class TariffPlanTest {
 
     @Test
     void cannotChangePastOrExistingPrices() {
-        assertThrows(IllegalArgumentException.class, () -> plan.scheduleChange(JANUARY, newPrice, FEBRUARY));
+        assertThrows(InvalidInputException.class, () -> plan.scheduleChange(JANUARY, newPrice, FEBRUARY));
         plan.scheduleChange(FEBRUARY, newPrice, JANUARY);
-        assertThrows(IllegalStateException.class, () -> plan.scheduleChange(FEBRUARY, oldPrice, JANUARY));
+        assertThrows(ConflictException.class, () -> plan.scheduleChange(FEBRUARY, oldPrice, JANUARY));
     }
 
     @Test
     void hasNoPriceBeforeTheFirstVersion() {
-        assertThrows(IllegalStateException.class, () -> plan.versionAt(JANUARY.minus(Duration.ofSeconds(1))));
+        assertThrows(ConflictException.class, () -> plan.versionAt(JANUARY.minus(Duration.ofSeconds(1))));
     }
 }

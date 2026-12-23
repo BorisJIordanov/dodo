@@ -3,6 +3,7 @@ package com.dodo.lot;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.dodo.common.ConflictException;
 import com.dodo.vehicle.PlateNumber;
 import com.dodo.vehicle.Vehicle;
 import java.time.ZoneId;
@@ -27,7 +28,7 @@ class ParkingSpotTest {
     @Test
     void cannotBeOccupiedTwice() {
         spot.occupy(stranger, Optional.empty());
-        assertThrows(IllegalStateException.class, () -> spot.occupy(holder, Optional.empty()));
+        assertThrows(ConflictException.class, () -> spot.occupy(holder, Optional.empty()));
     }
 
     @Test
@@ -38,7 +39,7 @@ class ParkingSpotTest {
 
     @Test
     void reservedSpotRefusesOtherVehicles() {
-        assertThrows(IllegalStateException.class, () -> spot.occupy(stranger, hold));
+        assertThrows(ConflictException.class, () -> spot.occupy(stranger, hold));
         assertEquals(SpotState.FREE, spot.state());
     }
 
@@ -51,8 +52,8 @@ class ParkingSpotTest {
     @Test
     void outOfServiceSpotCannotBeOccupiedOrReleased() {
         spot.takeOutOfService();
-        assertThrows(IllegalStateException.class, () -> spot.occupy(stranger, Optional.empty()));
-        assertThrows(IllegalStateException.class, spot::release);
+        assertThrows(ConflictException.class, () -> spot.occupy(stranger, Optional.empty()));
+        assertThrows(ConflictException.class, spot::release);
         spot.returnToService();
         assertEquals(SpotState.FREE, spot.state());
     }
@@ -60,6 +61,6 @@ class ParkingSpotTest {
     @Test
     void occupiedSpotCannotGoOutOfService() {
         spot.occupy(stranger, Optional.empty());
-        assertThrows(IllegalStateException.class, spot::takeOutOfService);
+        assertThrows(ConflictException.class, spot::takeOutOfService);
     }
 }

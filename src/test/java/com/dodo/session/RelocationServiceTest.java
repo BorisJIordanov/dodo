@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.ConflictException;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotState;
 import com.dodo.reservation.PermanentBilling;
@@ -69,7 +70,7 @@ class RelocationServiceTest extends ParkingFixture {
     void cannotMoveOntoAnotherParkedCar() {
         ParkingSession first = enter(car("CB1111AA"), NOON);
         ParkingSession second = enter(car("CB2222BB"), NOON);
-        assertThrows(IllegalStateException.class, () -> relocate(first, second.spot()));
+        assertThrows(ConflictException.class, () -> relocate(first, second.spot()));
         assertEquals(spot1, saved(first).spot());
         assertEquals(SpotState.OCCUPIED, stateOf(spot1));
     }

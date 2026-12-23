@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.ConflictException;
 import org.junit.jupiter.api.Test;
 
 class VehicleTest {
@@ -22,6 +23,6 @@ class VehicleTest {
     void cannotBeClaimedByASecondUser() {
         vehicle.registerOwner(ana);
         assertTrue(vehicle.isOwnedBy(ana));
-        assertThrows(IllegalStateException.class, () -> vehicle.registerOwner(ivan));
+        assertThrows(ConflictException.class, () -> vehicle.registerOwner(ivan));
     }
 }
