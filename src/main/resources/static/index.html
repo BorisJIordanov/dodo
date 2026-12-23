@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>dodo: паркинг, който се управлява сам</title>
+  <meta name="description" content="dodo чете номера на колата, вдига бариерата, намира свободно място и смята цената на изхода.">
+  <meta name="theme-color" content="#0a49c4">
+  <link rel="icon" href="/brand/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/brand/brand.css">
+  <link rel="stylesheet" href="/site/site.css">
+  <script type="module" src="/site/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Към съдържанието</a>
+
+<div class="field">
+  <header class="top">
+    <a class="mark" href="/" aria-label="dodo, начало"><img src="/brand/logo.svg" alt="" width="40" height="40">dodo</a>
+    <nav aria-label="Основна навигация">
+      <a class="wide-only" href="#places">Свободни места</a>
+      <a class="wide-only" href="#trouble">Когато нещо се обърка</a>
+      <a href="/app/">За шофьори</a>
+      <a class="staff" href="/console/">Вход за служители</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <h1>Додо не лети.<br>Паркира.</h1>
+      <div class="hero-side">
+        <p>Камерата чете номера, бариерата се вдига и колата има място. На изхода сумата вече е сметната. Няма билетче, което да се загуби.</p>
+        <p class="actions">
+          <a class="button beak" href="#places">Виж свободните места</a>
+          <button class="button ghost" type="button" data-open-chat>Попитай dodo</button>
+        </p>
+      </div>
+    </section>
+
+    <figure class="scene" aria-labelledby="scene-steps">
+      <div id="scene" aria-hidden="true"></div>
+      <figcaption>
+        <ol id="scene-steps">
+          <li>Камерата прочита номера три пъти и чак тогава му вярва.</li>
+          <li>Бариерата се вдига и колата получава свободно място.</li>
+          <li>Престоят тече по цената, която е била в сила при влизането.</li>
+          <li>На изхода номерът се чете пак, сумата се плаща и пътят е свободен.</li>
+        </ol>
+      </figcaption>
+    </figure>
+  </main>
+</div>
+
+<section class="places" id="places" aria-labelledby="places-title">
+  <div class="section-head">
+    <h2 id="places-title">Свободни места сега</h2>
+    <p id="places-note" role="status"></p>
+  </div>
+  <ul id="lots" class="lots"></ul>
+</section>
+
+<section class="trouble" id="trouble" aria-labelledby="trouble-title">
+  <div class="section-head">
+    <h2 id="trouble-title">Когато нещо се обърка</h2>
+    <p>Всеки паркинг работи добре в празен вторник. Ето какво прави dodo през останалото време.</p>
+  </div>
+  <dl>
+    <div>
+      <dt>Камерата сбърка буква</dt>
+      <dd>dodo търси най-близкия номер сред колите, които наистина са вътре. Ако две си приличат еднакво, пита оператора и не гадае.</dd>
+    </div>
+    <div>
+      <dt>Платил е грешният шофьор</dt>
+      <dd>Надплатеното се връща по същия път, по който е платено. Недоплатеното се събира при следващото посещение.</dd>
+    </div>
+    <div>
+      <dt>Някой е спрял на запазено място</dt>
+      <dd>Резервацията се мести на най-близкото свободно място от същия вид. Който заеме чуждо постоянно място, плаща двойно.</dd>
+    </div>
+    <div>
+      <dt>Банката не отговаря</dt>
+      <dd>Плащането може да се повтори. Никой не плаща два пъти за един престой.</dd>
+    </div>
+    <div>
+      <dt>Цената се сменя, докато колата е вътре</dt>
+      <dd>Важи цената от момента на влизане. Новата се обявява предварително, с дата.</dd>
+    </div>
+  </dl>
+</section>
+
+<section class="sides" aria-label="За шофьори и за оператори">
+  <article class="drivers">
+    <h2>За шофьори</h2>
+    <p>Къде е колата, откога е там и колко струва дотук. Минали престои, резервации и абонаменти.</p>
+    <p>Резервираното място се пази от 15 минути преди началото до 30 минути след него.</p>
+    <a class="button paint" href="/app/">Отвори приложението</a>
+  </article>
+  <article class="operators">
+    <h2>За оператори</h2>
+    <p>Всички места на един екран, вход и изход с две натискания, клиенти, резервации и цени.</p>
+    <p>За камера става уеб камера, телефон, мрежова камера или видео. Източникът се сменя, докато паркингът работи.</p>
+    <a class="button sign" href="/console/">Вход за служители</a>
+  </article>
+</section>
+
+<footer>
+  <span class="mark"><img src="/brand/logo.svg" alt="" width="28" height="28">dodo</span>
+  <p>Система за управление на паркинги.</p>
+</footer>
+</body>
+</html>
