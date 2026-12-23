@@ -15,7 +15,8 @@ erDiagram
     PARKING_LOT ||--o{ TARIFF : offers
     PARKING_SPOT ||--o{ PARKING_SESSION : hosts
     VEHICLE ||--o{ PARKING_SESSION : has
-    TARIFF ||--o{ PARKING_SESSION : applies_to
+    TARIFF ||--|{ TARIFF_VERSION : has
+    TARIFF_VERSION ||--o{ PARKING_SESSION : applies_to
     PARKING_SESSION ||--o{ PAYMENT : has
     USER_ACCOUNT o|--o{ VEHICLE : owns
     USER_ACCOUNT ||--o{ SUBSCRIPTION : has
@@ -24,6 +25,12 @@ erDiagram
     USER_ACCOUNT ||--o{ RESERVATION : makes
     PARKING_SPOT ||--o{ RESERVATION : reserved_for
     PARKING_SESSION o|--o{ RECOGNITION_EVENT : records
+    PAYMENT o|--o{ PAYMENT : corrects
+    PARKING_SESSION ||--o{ EXIT_CORRECTION : charged_by_mistake
+    PARKING_SESSION o|--o{ EXIT_CORRECTION : actually_left
+    PAYMENT o|--o{ EXIT_CORRECTION : settles
+    EXIT_CORRECTION ||--o| DEBT : leaves
+    PAYMENT o|--o{ DEBT : collects
 
     PARKING_LOT {
         uuid id PK
@@ -52,7 +59,8 @@ erDiagram
         uuid id PK
         uuid spot_id FK
         uuid vehicle_id FK
-        uuid tariff_id FK
+        uuid tariff_version_id FK
+        string status
         timestamptz entry_time
         timestamptz exit_time
         numeric total_amount
@@ -60,15 +68,27 @@ erDiagram
     TARIFF {
         uuid id PK
         uuid lot_id FK
+        string name
         string type
+    }
+    TARIFF_VERSION {
+        uuid id PK
+        uuid tariff_id FK
+        timestamptz valid_from
         numeric rate
         jsonb config
     }
     PAYMENT {
         uuid id PK
         uuid session_id FK
+        uuid corrects_payment_id FK
+        string kind
+        string status
         numeric amount
         string method
+        string provider_ref
+        string idempotency_key UK
+        timestamptz created_at
         timestamptz paid_at
     }
     USER_ACCOUNT {
@@ -90,6 +110,8 @@ erDiagram
         uuid id PK
         uuid user_id FK
         uuid spot_id FK
+        string kind
+        string billing
         timestamptz start_time
         timestamptz end_time
         string status
@@ -98,8 +120,26 @@ erDiagram
         uuid id PK
         uuid session_id FK
         string plate_read
+        string plate_matched
+        string match_type
         numeric confidence
         timestamptz captured_at
+    }
+    EXIT_CORRECTION {
+        uuid id PK
+        uuid charged_session_id FK
+        uuid actual_session_id FK
+        uuid payment_id FK
+        string status
+        timestamptz detected_at
+        timestamptz resolved_at
+    }
+    DEBT {
+        uuid id PK
+        string plate_number
+        numeric amount
+        uuid correction_id FK
+        uuid settled_by_payment_id FK
     }
 ```
 
@@ -111,15 +151,18 @@ erDiagram
 | --- | --- |
 | `parking_lot` | `id` (PK), `name`, `client_id`, `address`. Паркинг обект. `client_id` обозначава клиента на инсталацията; отделен клиентски регистър не се планира, тъй като клиентите са изолирани в отделни инстанции. |
 | `zone` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `name`. Зона в паркинг. |
-| `parking_spot` | `id` (PK), `zone_id` (FK → `zone.id`), `code`, `type`, `state`. Паркомясто; типовете включват стандартно и EV, състоянията включват свободно, резервирано, заето и извън експлоатация. |
+| `parking_spot` | `id` (PK), `zone_id` (FK → `zone.id`), `code`, `type`, `state`. Паркомясто; типовете включват стандартно и EV, съхраненото състояние е свободно, заето или извън експлоатация. „Резервирано“ се извежда от активните резервации (виж по-долу). |
 | `vehicle` | `id` (PK), `plate_number`, `owner_user_id` (nullable FK → `user_account.id`). Номерът е уникален; собственикът може да не е регистриран. |
-| `parking_session` | `id` (PK), `spot_id` (FK → `parking_spot.id`), `vehicle_id` (FK → `vehicle.id`), `tariff_id` (FK → `tariff.id`), `entry_time`, `exit_time` (nullable), `total_amount` (nullable до приключване). Една сесия от вход до изход. |
-| `tariff` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `type`, `rate`, `config` (`jsonb`). Правила за изчисляване на цената. |
-| `payment` | `id` (PK), `session_id` (FK → `parking_session.id`), `amount`, `method`, `paid_at`. Плащане по сесия; връзката позволява да се пази история на опитите/плащанията. |
+| `parking_session` | `id` (PK), `spot_id` (FK → `parking_spot.id`), `vehicle_id` (FK → `vehicle.id`), `tariff_version_id` (FK → `tariff_version.id`), `status`, `entry_time`, `exit_time` (nullable), `total_amount` (nullable до изчисляване). Една сесия от вход до изход. |
+| `tariff` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `name`, `type`. Тарифа като понятие, например „почасова“. |
+| `tariff_version` | `id` (PK), `tariff_id` (FK → `tariff.id`), `valid_from`, `rate`, `config` (`jsonb`). Цена и правила, които важат от началната дата `valid_from`. |
+| `payment` | `id` (PK), `session_id` (FK → `parking_session.id`), `corrects_payment_id` (nullable FK → `payment.id`), `kind`, `status`, `amount`, `method`, `provider_ref` (nullable), `idempotency_key`, `created_at`, `paid_at` (nullable). Плащане или възстановяване. `provider_ref` е номерът на транзакцията при банката или платежния оператор; данни на карти не се съхраняват. |
 | `user_account` | `id` (PK), `name`, `email`, `role`, `password_hash`. Регистриран потребител и неговата роля. |
 | `subscription` | `id` (PK), `user_id` (FK → `user_account.id`), `lot_id` (FK → `parking_lot.id`), `tariff_id` (FK → `tariff.id`), `start_date`, `end_date`. Абонамент за клиент и паркинг. |
-| `reservation` | `id` (PK), `user_id` (FK → `user_account.id`), `spot_id` (FK → `parking_spot.id`), `start_time`, `end_time`, `status`. Резервация за времеви интервал. |
-| `recognition_event` | `id` (PK), `session_id` (nullable FK → `parking_session.id`), `plate_read`, `confidence`, `captured_at`. Запис от разпознаването на регистрационен номер. |
+| `reservation` | `id` (PK), `user_id` (FK → `user_account.id`), `spot_id` (FK → `parking_spot.id`), `kind`, `billing` (nullable, само за постоянна), `start_time`, `end_time` (nullable за постоянна резервация), `status`. Временна или постоянна резервация. |
+| `recognition_event` | `id` (PK), `session_id` (nullable FK → `parking_session.id`), `plate_read`, `plate_matched` (nullable), `match_type`, `confidence`, `captured_at`. Прочетеният номер, номерът, с който е съпоставен, и начинът на съпоставяне. |
+| `debt` | `id` (PK), `plate_number`, `amount`, `correction_id` (FK → `exit_correction.id`), `settled_by_payment_id` (nullable FK → `payment.id`). Недоплатена сума, която се събира при следващо посещение. |
+| `exit_correction` | `id` (PK), `charged_session_id` (FK → `parking_session.id`), `actual_session_id` (nullable FK → `parking_session.id`), `payment_id` (nullable FK → `payment.id`), `status`, `detected_at`, `resolved_at` (nullable). Случай, в който при изход е таксувана сесията на друг автомобил. |
 
 `PK` означава първичен ключ, `FK` — външен ключ, а `UK` — уникално ограничение. UUID и `timestamptz` са предложени типове PostgreSQL; реалните типове следва да бъдат потвърдени при създаване на миграциите.
 
@@ -128,15 +171,86 @@ erDiagram
 - Уникалност на `vehicle.plate_number` и `user_account.email`.
 - Уникалност на `zone.name` в рамките на паркинг и на `parking_spot.code` в рамките на зона.
 - `exit_time` е `NULL` за активна сесия; ако е зададен, трябва да е след `entry_time`.
+- Уникалност на `tariff_version (tariff_id, valid_from)` и на `payment.idempotency_key`.
+- Частичен уникален индекс върху `payment.session_id` за редовете с `kind = 'CHARGE'` и `status IN ('PENDING', 'SUCCEEDED')`, за да не се таксува една сесия два пъти.
 - Частичен уникален индекс върху `parking_session.spot_id` за редовете с `exit_time IS NULL`, така че мястото да няма повече от една активна сесия.
 - По същия начин се препоръчва частичен уникален индекс върху `parking_session.vehicle_id` за активни сесии, за да не се отвори едновременно втора сесия за същото превозно средство.
-- `reservation.end_time` трябва да е след `reservation.start_time`; активни резервации за едно място не трябва да се застъпват. В PostgreSQL това може да се наложи с exclusion constraint върху времеви диапазон.
+- `reservation.end_time` е задължителен за временна резервация и трябва да е след `reservation.start_time`; при постоянна може да е `NULL` (безсрочна). Активни резервации за едно място не трябва да се застъпват. В PostgreSQL това може да се наложи с exclusion constraint върху `spot_id` и `tstzrange(start_time, end_time)`; `NULL` за край означава безкраен диапазон, така че едно ограничение покрива и двата вида.
 - `recognition_event.confidence` е в интервала `[0, 1]`; паричните стойности са неотрицателни.
 - Външните ключове към сесии, плащания и исторически данни използват `ON DELETE RESTRICT`, за да не се изтриват записи с финансова или оперативна история.
 
-## Решения за потвърждение преди миграциите
+## Приети решения
 
-1. Дали запазваме тарифата, приложена при началото на сесията, като моментна снимка или чрез неизменяеми версии на тарифите.
-2. Дали едно плащане е единствено за цялата сесия или се поддържат частични плащания и възстановявания.
-3. Кои точно стойности и преходи са допустими за `state`, `status`, `type`, `method` и `role`.
-4. Дали нормализираме регистрационните номера (например главни букви и премахване на интервали) преди проверка на уникалност.
+### Плащане и изход
+
+Изходът преминава през състоянията `ACTIVE → AWAITING_PAYMENT → PAID → CLOSED`.
+
+1. При разпознаване на изхода се изчислява сумата, сесията става `AWAITING_PAYMENT` и се записва плащане `PENDING` с ключ за идемпотентност.
+2. Таксуването при платежния оператор се извършва извън транзакцията в базата, защото тя не може да отмени банкова операция.
+3. При успех в една транзакция плащането става `SUCCEEDED`, а сесията `PAID`. При отказ плащането става `FAILED`, сесията остава `AWAITING_PAYMENT`, мястото остава заето и шофьорът може да опита отново.
+4. Бариерата се отваря след потвърждаването на транзакцията. След излизането сесията става `CLOSED`, записва се `exit_time` и мястото се освобождава.
+
+Ако връзката прекъсне и резултатът от таксуването е неизвестен, той се проверява при оператора със същия ключ, вместо да се таксува повторно.
+
+### Заделяне и пренареждане на места
+
+- Системата заделя конкретно място при вход. Ако автомобилът е на друго място и не може да бъде преместен, операторът прехвърля сесията към действителното място, а първоначалното се освобождава.
+- Ако така е заето място с временна резервация, резервацията се премества на друго свободно място от същия тип в паркинга.
+- Местата с постоянна резервация са защитени: показват се като заети, не се заделят автоматично и не участват в пренареждането.
+- Заделянето и пренареждането заключват засегнатите редове в `parking_spot` в една транзакция.
+
+### Резервации
+
+`Reservation` е абстрактен клас с два наследника:
+
+| Клас | `kind` | За кого | Поведение |
+| --- | --- | --- | --- |
+| `TemporaryReservation` | `TEMPORARY` | клиенти | Има начало и край. Мястото може да бъде сменено с равностойно. |
+| `PermanentReservation` | `PERMANENT` | ръководители и титуляри на места | Има начало и по избор край. Мястото е фиксирано. |
+
+„Резервирано“ не се съхранява в `parking_spot.state`, за да не се разминава с таблицата `reservation`. Място с резервация се дава само на нейния титуляр. Временната резервация задържа мястото от 15 минути преди началото и отпада, ако титулярят не дойде до 30 минути след него; двата срока са начални стойности и се настройват.
+
+### Грешно разпознат номер при изход
+
+1. Търси се точно съвпадение сред отворените сесии, тоест сред автомобилите, които в момента са в паркинга.
+2. Ако няма, избира се отворената сесия с най-близък номер (разстояние на Левенщайн) и съпоставянето се записва като `CLOSEST`. При равенство или разлика над два знака решава операторът.
+3. След изход по близко съвпадение мястото не се освобождава автоматично, докато операторът не потвърди, че е празно: ако съвпадението е грешно, другият автомобил все още е там.
+4. Ако се окаже, че е таксувана чужда сесия, излезлият автомобил не се спира. Записва се `exit_correction`, плащането се прехвърля към действителната му сесия и разликата се урежда със собственика чрез банката, с която е платил, по `provider_ref`.
+5. Погрешно затворената сесия се отваря отново с първоначалния час на вход и нейният шофьор минава през обичайно плащане и изход.
+
+### Тарифи
+
+Промяната на цена създава нов ред в `tariff_version` с начална дата; съществуващите версии не се редактират. При вход се избира версията с най-късно `valid_from`, което не е след часа на вход, и сесията я запазва до края. Тарифите се управляват от администратор в базата данни, а не чрез променливи на средата.
+
+### Уреждане на разликата при грешно таксуване
+
+Ако погрешно таксуваният автомобил е платил повече от дължимото, разликата се възстановява чрез банката. Ако е платил по-малко, разликата се записва като задължение към регистрационния номер (`debt`) и се добавя към сумата при следващия му изход, защото банката обикновено не позволява допълнително таксуване без съгласие.
+
+### Чужд автомобил на постоянно място
+
+Ако автомобилът не може да бъде преместен, сесията му се прехвърля към мястото и се таксува с наказателна тарифа: нормалната цена, умножена по коефициент (начална стойност 2). Титулярят получава друго свободно място за това посещение, първо в същата зона, при своите обичайни условия.
+
+### Абонаменти и титуляри
+
+- В първата версия има само месечни абонаменти. Зареждането на електромобили и вторият видео източник остават за по-късно.
+- Постоянната резервация е безплатна за ръководители (`FREE`) или изисква активен абонамент (`SUBSCRIPTION`).
+- Потребител може да регистрира няколко автомобила, но само един от тях едновременно е покрит. Останалите плащат нормална тарифа.
+
+### Допустими стойности
+
+| Поле | Стойности |
+| --- | --- |
+| `parking_spot.state` | `FREE`, `OCCUPIED`, `OUT_OF_SERVICE` |
+| `parking_session.status` | `ACTIVE`, `AWAITING_PAYMENT`, `PAID`, `CLOSED` |
+| `reservation.kind` | `TEMPORARY`, `PERMANENT` |
+| `reservation.billing` | `FREE`, `SUBSCRIPTION` (само за постоянни) |
+| `reservation.status` | `ACTIVE`, `USED`, `CANCELLED`, `EXPIRED` |
+| `payment.kind` | `CHARGE`, `REFUND` |
+| `payment.status` | `PENDING`, `SUCCEEDED`, `FAILED` |
+| `recognition_event.match_type` | `EXACT`, `CLOSEST`, `MANUAL`, `NONE` |
+| `exit_correction.status` | `OPEN`, `RESOLVED` |
+| `user_account.role` | `DRIVER`, `OPERATOR`, `ADMIN` |
+
+### Регистрационни номера
+
+Номерът се нормализира преди запис и търсене: главни букви, без интервали и тирета, а кирилските букви се заменят със съответните латински (`А В Е К М Н О Р С Т У Х` → `A B E K M H O P C T Y X`). Така един и същ номер не се записва два пъти.
