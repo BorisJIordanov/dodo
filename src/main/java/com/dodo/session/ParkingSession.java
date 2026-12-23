@@ -1,11 +1,21 @@
 package com.dodo.session;
 
+import com.dodo.common.PersistentEntity;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.subscription.SubscriptionTariff;
 import com.dodo.tariff.Money;
 import com.dodo.tariff.PenaltyTariff;
 import com.dodo.tariff.Tariff;
+import com.dodo.tariff.TariffVersion;
 import com.dodo.vehicle.Vehicle;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Objects;
@@ -15,29 +25,49 @@ import java.util.Optional;
  * One stay, from entry to exit. It keeps the tariff that was valid at entry.
  * The spot stays taken until the car has paid and left.
  */
-public final class ParkingSession {
+@Entity
+public class ParkingSession extends PersistentEntity {
 
-    private final Vehicle vehicle;
-    private final Instant entryTime;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "vehicle_id")
+    private Vehicle vehicle;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "spot_id")
     private ParkingSpot spot;
-    private Tariff tariff;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tariff_version_id")
+    private TariffVersion tariffVersion;
+    @Enumerated(EnumType.STRING)
+    private SessionPricing pricing;
+    private BigDecimal penaltyMultiplier;
+    private Instant entryTime;
+    @Enumerated(EnumType.STRING)
     private SessionStatus status = SessionStatus.ACTIVE;
+    @Column(name = "total_amount")
     private Money amountDue;
     private Instant exitTime;
     private boolean spotCheckPending;
 
-    /** @param spot a spot that is already occupied by this vehicle */
-    public ParkingSession(Vehicle vehicle, ParkingSpot spot, Tariff tariff, Instant entryTime) {
+    protected ParkingSession() {
+    }
+
+    /**
+     * @param spot    a spot that is already occupied by this vehicle
+     * @param covered whether a subscription or a free permanent spot pays for the stay
+     */
+    public ParkingSession(Vehicle vehicle, ParkingSpot spot, TariffVersion tariffVersion, boolean covered,
+            Instant entryTime) {
         this.vehicle = Objects.requireNonNull(vehicle, "vehicle");
         this.spot = Objects.requireNonNull(spot, "spot");
-        this.tariff = Objects.requireNonNull(tariff, "tariff");
+        this.tariffVersion = Objects.requireNonNull(tariffVersion, "tariffVersion");
+        this.pricing = covered ? SessionPricing.COVERED : SessionPricing.NORMAL;
         this.entryTime = Objects.requireNonNull(entryTime, "entryTime");
     }
 
     /** Works out the price. May be repeated after a declined payment. */
     public Money requestExit(Instant now) {
         requireStillInside();
-        amountDue = tariff.calculate(Duration.between(entryTime, now));
+        amountDue = tariff().calculate(Duration.between(entryTime, now));
         status = SessionStatus.AWAITING_PAYMENT;
         return amountDue;
     }
@@ -89,9 +119,10 @@ public final class ParkingSession {
         spot = actualSpot;
     }
 
-    void applyPenalty(PenaltyTariff penalty) {
+    void applyPenalty(BigDecimal multiplier) {
         requireStillInside();
-        tariff = penalty;
+        pricing = SessionPricing.PENALTY;
+        penaltyMultiplier = multiplier;
     }
 
     public boolean isOpen() {
@@ -100,7 +131,7 @@ public final class ParkingSession {
 
     /** Whether a subscription or a free permanent spot pays for this stay. */
     public boolean isCovered() {
-        return tariff instanceof SubscriptionTariff;
+        return pricing == SessionPricing.COVERED;
     }
 
     public Vehicle vehicle() {
@@ -112,7 +143,11 @@ public final class ParkingSession {
     }
 
     public Tariff tariff() {
-        return tariff;
+        return switch (pricing) {
+            case NORMAL -> tariffVersion.tariff();
+            case COVERED -> new SubscriptionTariff();
+            case PENALTY -> new PenaltyTariff(tariffVersion.tariff(), penaltyMultiplier);
+        };
     }
 
     public Instant entryTime() {

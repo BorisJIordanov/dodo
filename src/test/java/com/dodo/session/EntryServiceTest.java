@@ -9,7 +9,6 @@ import com.dodo.reservation.PermanentBilling;
 import com.dodo.reservation.ReservationStatus;
 import com.dodo.reservation.TemporaryReservation;
 import com.dodo.subscription.Subscription;
-import com.dodo.tariff.HourlyTariff;
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.UserAccount;
 import com.dodo.vehicle.Vehicle;
@@ -84,7 +83,7 @@ class EntryServiceTest extends ParkingFixture {
 
     @Test
     void subscriberIsCoveredOnAnySpot() {
-        subscriptions.add(Subscription.monthly(ana, LocalDate.of(2027, 1, 1), 1));
+        subscriptions.add(Subscription.monthly(ana, lot, LocalDate.of(2027, 1, 1), 1));
         ParkingSession session = enter(carOf(ana, "CB1111AA"), NOON);
         assertEquals(spot1, session.spot());
         assertTrue(session.isCovered());
@@ -92,7 +91,7 @@ class EntryServiceTest extends ParkingFixture {
 
     @Test
     void carAlreadyInsideKeepsItsPriceAfterAChange() {
-        tariffs.scheduleChange(hours(1), new HourlyTariff(Money.of("5")), NOON);
+        tariffs.scheduleChange(hours(1), Money.of("5"), NOON);
         ParkingSession before = enter(car("CB1111AA"), NOON);
         ParkingSession after = enter(car("CB2222BB"), hours(1));
         assertEquals(Money.of("6"), before.requestExit(hours(3)));
