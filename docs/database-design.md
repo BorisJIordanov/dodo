@@ -156,7 +156,7 @@ erDiagram
 | `parking_session` | `id` (PK), `spot_id` (FK → `parking_spot.id`), `vehicle_id` (FK → `vehicle.id`), `tariff_version_id` (FK → `tariff_version.id`), `status`, `entry_time`, `exit_time` (nullable), `total_amount` (nullable до изчисляване). Една сесия от вход до изход. |
 | `tariff` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `name`, `type`. Тарифа като понятие, например „почасова“. |
 | `tariff_version` | `id` (PK), `tariff_id` (FK → `tariff.id`), `valid_from`, `rate`, `config` (`jsonb`). Цена и правила, които важат от началната дата `valid_from`. |
-| `payment` | `id` (PK), `session_id` (FK → `parking_session.id`), `corrects_payment_id` (nullable FK → `payment.id`), `kind`, `status`, `amount`, `method`, `provider_ref` (nullable), `idempotency_key`, `created_at`, `paid_at` (nullable). Плащане, възстановяване или доплащане. `provider_ref` е номерът на транзакцията при банката или платежния оператор; данни на карти не се съхраняват. |
+| `payment` | `id` (PK), `session_id` (FK → `parking_session.id`), `corrects_payment_id` (nullable FK → `payment.id`), `kind`, `status`, `amount`, `method`, `provider_ref` (nullable), `idempotency_key`, `created_at`, `paid_at` (nullable). Плащане или възстановяване. `provider_ref` е номерът на транзакцията при банката или платежния оператор; данни на карти не се съхраняват. |
 | `user_account` | `id` (PK), `name`, `email`, `role`, `password_hash`. Регистриран потребител и неговата роля. |
 | `subscription` | `id` (PK), `user_id` (FK → `user_account.id`), `lot_id` (FK → `parking_lot.id`), `tariff_id` (FK → `tariff.id`), `start_date`, `end_date`. Абонамент за клиент и паркинг. |
 | `reservation` | `id` (PK), `user_id` (FK → `user_account.id`), `spot_id` (FK → `parking_spot.id`), `kind`, `billing` (nullable, само за постоянна), `start_time`, `end_time` (nullable за постоянна резервация), `status`. Временна или постоянна резервация. |
@@ -245,7 +245,7 @@ erDiagram
 | `reservation.kind` | `TEMPORARY`, `PERMANENT` |
 | `reservation.billing` | `FREE`, `SUBSCRIPTION` (само за постоянни) |
 | `reservation.status` | `ACTIVE`, `USED`, `CANCELLED`, `EXPIRED` |
-| `payment.kind` | `CHARGE`, `REFUND`, `ADJUSTMENT` |
+| `payment.kind` | `CHARGE`, `REFUND` |
 | `payment.status` | `PENDING`, `SUCCEEDED`, `FAILED` |
 | `recognition_event.match_type` | `EXACT`, `CLOSEST`, `MANUAL`, `NONE` |
 | `exit_correction.status` | `OPEN`, `RESOLVED` |
