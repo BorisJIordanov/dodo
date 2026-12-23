@@ -1,24 +1,27 @@
 package com.dodo.vehicle;
 
+import com.dodo.common.PersistentEntity;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import java.util.Objects;
-import java.util.UUID;
 
-/** A registered user. Two accounts are the same user when their ids match. */
-public final class UserAccount {
+/** A registered user. */
+@Entity
+public class UserAccount extends PersistentEntity {
 
-    private final UUID id = UUID.randomUUID();
-    private final String name;
-    private final String email;
-    private final UserRole role;
+    private String name;
+    private String email;
+    @Enumerated(EnumType.STRING)
+    private UserRole role;
+
+    protected UserAccount() {
+    }
 
     public UserAccount(String name, String email, UserRole role) {
         this.name = Objects.requireNonNull(name, "name");
         this.email = Objects.requireNonNull(email, "email");
         this.role = Objects.requireNonNull(role, "role");
-    }
-
-    public UUID id() {
-        return id;
     }
 
     public String name() {
@@ -31,15 +34,5 @@ public final class UserAccount {
 
     public UserRole role() {
         return role;
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        return other instanceof UserAccount user && id.equals(user.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return id.hashCode();
     }
 }

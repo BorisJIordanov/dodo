@@ -24,7 +24,7 @@ public final class ReservationBook {
     /** The reservation that keeps this spot right now. */
     public Optional<Reservation> holdOn(ParkingSpot spot, Instant now) {
         return reservations.stream()
-                .filter(reservation -> reservation.spot() == spot && reservation.holdsAt(now))
+                .filter(reservation -> reservation.spot().equals(spot) && reservation.holdsAt(now))
                 .findFirst();
     }
 
@@ -47,7 +47,7 @@ public final class ReservationBook {
     public Optional<ParkingSpot> moveToEquivalentSpot(TemporaryReservation booking, ParkingLot lot, Instant now) {
         ParkingSpot original = booking.spot();
         for (ParkingSpot candidate : lot.spotsNearestTo(original)) {
-            if (candidate == original || candidate.type() != original.type()
+            if (candidate.equals(original) || candidate.type() != original.type()
                     || !candidate.isFree() || holdOn(candidate, now).isPresent()) {
                 continue;
             }

@@ -9,8 +9,6 @@ import com.dodo.reservation.Reservation;
 import com.dodo.reservation.ReservationBook;
 import com.dodo.reservation.TemporaryReservation;
 import com.dodo.subscription.SubscriptionBook;
-import com.dodo.subscription.SubscriptionTariff;
-import com.dodo.tariff.Tariff;
 import com.dodo.tariff.TariffPlan;
 import com.dodo.vehicle.UserAccount;
 import com.dodo.vehicle.Vehicle;
@@ -44,7 +42,7 @@ public final class EntryService {
         reservations.expireNoShows(now);
 
         Optional<Reservation> reservation = reservations.holdFor(vehicle, now);
-        Tariff tariff = isCovered(vehicle, reservation, now) ? new SubscriptionTariff() : tariffs.tariffAt(now);
+        boolean covered = isCovered(vehicle, reservation, now);
         ParkingSpot spot = reservation.isPresent()
                 ? spotFor(reservation.get(), now)
                 : firstFree(lot.spots(), type, now);
@@ -53,7 +51,7 @@ public final class EntryService {
         if (reservation.orElse(null) instanceof TemporaryReservation booking) {
             booking.use(now);
         }
-        ParkingSession session = new ParkingSession(vehicle, spot, tariff, now);
+        ParkingSession session = new ParkingSession(vehicle, spot, tariffs.versionAt(now), covered, now);
         sessions.add(session);
         barrier.openEntry();
         return session;
@@ -65,11 +63,10 @@ public final class EntryService {
         if (reserved.isFree()) {
             return reserved;
         }
-        return switch (reservation) {
-            case TemporaryReservation booking ->
-                    reservations.moveToEquivalentSpot(booking, lot, now).orElseThrow(NoFreeSpotException::new);
-            case PermanentReservation permanent -> firstFree(lot.spotsNearestTo(reserved), reserved.type(), now);
-        };
+        if (reservation instanceof TemporaryReservation booking) {
+            return reservations.moveToEquivalentSpot(booking, lot, now).orElseThrow(NoFreeSpotException::new);
+        }
+        return firstFree(lot.spotsNearestTo(reserved), reserved.type(), now);
     }
 
     private ParkingSpot firstFree(List<ParkingSpot> spots, SpotType type, Instant now) {

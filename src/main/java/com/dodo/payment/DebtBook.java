@@ -2,30 +2,36 @@ package com.dodo.payment;
 
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.PlateNumber;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Unpaid amounts per plate, collected when the car next leaves. */
 public final class DebtBook {
 
-    private final Map<PlateNumber, Money> debts = new HashMap<>();
+    private final List<Debt> debts = new ArrayList<>();
+
+    public void add(Debt debt) {
+        debts.add(debt);
+    }
 
     public Money owedBy(PlateNumber plate) {
-        return debts.getOrDefault(plate, Money.ZERO);
+        return owed(plate).stream().map(Debt::amount).reduce(Money.ZERO, Money::plus);
     }
 
-    public void add(PlateNumber plate, Money amount) {
-        if (!amount.isPositive()) {
-            throw new IllegalArgumentException("Debt must be above zero");
-        }
-        debts.merge(plate, amount, Money::plus);
+    /** Ties everything the plate owes to a payment that includes it. */
+    void collect(PlateNumber plate, Payment payment) {
+        owed(plate).forEach(debt -> debt.collectWith(payment));
     }
 
-    void settle(PlateNumber plate, Money amount) {
-        Money left = owedBy(plate).minus(amount);
-        if (left.isNegative()) {
-            throw new IllegalArgumentException("Vehicle " + plate + " owes less than that");
-        }
-        debts.put(plate, left);
+    void oweAgain(Payment payment) {
+        debts.stream()
+                .filter(debt -> debt.collectedBy().filter(payment::equals).isPresent())
+                .forEach(Debt::oweAgain);
+    }
+
+    private List<Debt> owed(PlateNumber plate) {
+        return debts.stream()
+                .filter(debt -> debt.plate().equals(plate) && debt.collectedBy().isEmpty())
+                .toList();
     }
 }

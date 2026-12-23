@@ -75,7 +75,7 @@ class ExitServiceTest extends ParkingFixture {
 
     @Test
     void oldDebtIsCollectedAtTheNextExit() {
-        debts.add(vehicle.plate(), Money.of("3"));
+        debts.add(new Debt(vehicle.plate(), Money.of("3"), null));
         leave(enter(vehicle, NOON), hours(1));
         assertEquals(List.of(Money.of("5")), List.copyOf(gateway.charged.values()));
         assertEquals(Money.ZERO, debts.owedBy(vehicle.plate()));
@@ -83,7 +83,7 @@ class ExitServiceTest extends ParkingFixture {
 
     @Test
     void declinedCardKeepsTheDebt() {
-        debts.add(vehicle.plate(), Money.of("3"));
+        debts.add(new Debt(vehicle.plate(), Money.of("3"), null));
         gateway.declines = true;
         leave(enter(vehicle, NOON), hours(1));
         assertEquals(Money.of("3"), debts.owedBy(vehicle.plate()));

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.dodo.lot.SpotState;
 import com.dodo.payment.CorrectionService;
+import com.dodo.payment.Debt;
 import com.dodo.payment.DebtBook;
 import com.dodo.payment.ExitCorrection;
 import com.dodo.payment.ExitResult;
@@ -94,7 +95,7 @@ class PlateMixUpTest extends ParkingFixture {
 
     @Test
     void debtPaidByTheWrongDriverIsOwedAgain() {
-        debts.add(boris.plate(), Money.of("5"));
+        debts.add(new Debt(boris.plate(), Money.of("5"), null));
         ParkingSession borisSession = enter(boris, NOON);
         ParkingSession anaSession = enter(ana, NOON);
         gate.leave(badMisread, hours(1));

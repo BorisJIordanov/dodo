@@ -5,12 +5,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import com.dodo.vehicle.PlateNumber;
 import com.dodo.vehicle.Vehicle;
+import java.time.ZoneId;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class ParkingSpotTest {
 
-    private final ParkingSpot spot = new ParkingSpot("A1", SpotType.STANDARD);
+    private final ParkingSpot spot = new ParkingLot("Center", ZoneId.of("Europe/Sofia")).addZone("A").addSpot("1", SpotType.STANDARD);
     private final Vehicle holder = new Vehicle(new PlateNumber("CB1111AA"));
     private final Vehicle stranger = new Vehicle(new PlateNumber("CB2222BB"));
     private final Optional<SpotHold> hold = Optional.of(holder::equals);
