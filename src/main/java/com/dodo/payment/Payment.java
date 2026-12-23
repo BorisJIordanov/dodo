@@ -1,52 +1,65 @@
 package com.dodo.payment;
 
+import com.dodo.common.PersistentEntity;
 import com.dodo.session.ParkingSession;
 import com.dodo.tariff.Money;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
 /** One charge or refund. The key lets the bank recognise a repeated attempt as the same operation. */
-public final class Payment {
+@Entity
+public class Payment extends PersistentEntity {
 
-    private final UUID idempotencyKey = UUID.randomUUID();
-    private final PaymentKind kind;
-    private final Money amount;
-    private final Payment refunded;
-    private final Instant createdAt;
+    private UUID idempotencyKey = UUID.randomUUID();
+    @Enumerated(EnumType.STRING)
+    private PaymentKind kind;
+    private Money amount;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "corrects_payment_id")
+    private Payment refunded;
+    private Instant createdAt;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "session_id")
     private ParkingSession session;
-    private Money collectedDebt;
+    @Enumerated(EnumType.STRING)
     private PaymentStatus status = PaymentStatus.PENDING;
     private String providerRef;
     private Instant paidAt;
 
-    private Payment(PaymentKind kind, ParkingSession session, Money amount, Money collectedDebt,
-            Payment refunded, Instant createdAt) {
+    protected Payment() {
+    }
+
+    private Payment(PaymentKind kind, ParkingSession session, Money amount, Payment refunded, Instant createdAt) {
         if (!amount.isPositive()) {
             throw new IllegalArgumentException("Payment must be above zero");
         }
         this.kind = kind;
         this.session = Objects.requireNonNull(session, "session");
         this.amount = amount;
-        this.collectedDebt = collectedDebt;
         this.refunded = refunded;
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt");
     }
 
-    /** @param collectedDebt the part of the amount that settles an old debt of the vehicle */
-    static Payment charge(ParkingSession session, Money amount, Money collectedDebt, Instant now) {
-        return new Payment(PaymentKind.CHARGE, session, amount, collectedDebt, null, now);
+    static Payment charge(ParkingSession session, Money amount, Instant now) {
+        return new Payment(PaymentKind.CHARGE, session, amount, null, now);
     }
 
     static Payment refundOf(Payment charge, Money amount, Instant now) {
-        if (charge.kind != PaymentKind.CHARGE || charge.status != PaymentStatus.SUCCEEDED) {
+        if (charge.kind() != PaymentKind.CHARGE || charge.status() != PaymentStatus.SUCCEEDED) {
             throw new IllegalStateException("Only a successful charge can be refunded");
         }
-        if (amount.compareTo(charge.amount) > 0) {
+        if (amount.compareTo(charge.amount()) > 0) {
             throw new IllegalArgumentException("Refund is larger than the charge");
         }
-        return new Payment(PaymentKind.REFUND, charge.session, amount, Money.ZERO, charge, now);
+        return new Payment(PaymentKind.REFUND, charge.session(), amount, charge, now);
     }
 
     void succeed(String newProviderRef, Instant now) {
@@ -64,7 +77,6 @@ public final class Payment {
     /** Assigns a mistaken charge to the session of the car that really paid it. */
     void transferTo(ParkingSession actualSession) {
         session = Objects.requireNonNull(actualSession, "actualSession");
-        collectedDebt = Money.ZERO;
     }
 
     private void requirePending() {
@@ -91,10 +103,6 @@ public final class Payment {
 
     public Money amount() {
         return amount;
-    }
-
-    public Money collectedDebt() {
-        return collectedDebt;
     }
 
     public Optional<Payment> refunded() {

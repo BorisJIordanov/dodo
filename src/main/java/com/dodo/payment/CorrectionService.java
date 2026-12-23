@@ -39,13 +39,14 @@ public final class CorrectionService {
         actual.close(leftAt, SpotRelease.IMMEDIATELY);
 
         Money overpaid = paid.minus(due);
-        if (overpaid.isNegative()) {
-            debts.add(actual.vehicle().plate(), due.minus(paid));
-        }
         Payment refund = overpaid.isPositive()
                 ? ledger.startRefund(ledger.successfulCharge(actual).orElseThrow(), overpaid, now)
                 : null;
-        return new ExitCorrection(charged, actual, refund);
+        ExitCorrection correction = new ExitCorrection(charged, actual, refund, now);
+        if (overpaid.isNegative()) {
+            debts.add(new Debt(actual.vehicle().plate(), due.minus(paid), correction));
+        }
+        return correction;
     }
 
     /** Returns the overpaid amount through the bank. Safe to repeat if the bank did not answer. */
@@ -56,6 +57,7 @@ public final class CorrectionService {
         Payment refund = correction.refund().orElseThrow();
         String chargeRef = refund.refunded().flatMap(Payment::providerRef).orElseThrow();
         refund.succeed(gateway.refund(refund.idempotencyKey(), chargeRef, refund.amount()), now);
+        correction.resolve(now);
     }
 
     private void requireCorrectable(ParkingSession charged, ParkingSession actual) {
@@ -76,9 +78,7 @@ public final class CorrectionService {
         if (payment.isEmpty()) {
             return Money.ZERO;
         }
-        if (payment.get().collectedDebt().isPositive()) {
-            debts.add(charged.vehicle().plate(), payment.get().collectedDebt());
-        }
+        debts.oweAgain(payment.get());
         payment.get().transferTo(actual);
         return payment.get().amount();
     }
