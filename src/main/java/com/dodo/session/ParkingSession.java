@@ -1,5 +1,6 @@
 package com.dodo.session;
 
+import com.dodo.common.ConflictException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.subscription.SubscriptionTariff;
@@ -92,7 +93,7 @@ public class ParkingSession extends PersistentEntity {
     /** An operator has seen that the spot is empty. */
     public void confirmSpotEmpty() {
         if (!spotCheckPending) {
-            throw new IllegalStateException("No spot check is pending");
+            throw new ConflictException("No spot check is pending");
         }
         spotCheckPending = false;
         spot.release();
@@ -168,13 +169,13 @@ public class ParkingSession extends PersistentEntity {
 
     private void requireStillInside() {
         if (status != SessionStatus.ACTIVE && status != SessionStatus.AWAITING_PAYMENT) {
-            throw new IllegalStateException("Session is " + status);
+            throw new ConflictException("Session is " + status);
         }
     }
 
     private void requireStatus(SessionStatus required) {
         if (status != required) {
-            throw new IllegalStateException("Session is " + status + ", expected " + required);
+            throw new ConflictException("Session is " + status + ", expected " + required);
         }
     }
 }

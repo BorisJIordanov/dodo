@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.ConflictException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotState;
@@ -50,10 +51,10 @@ class ParkingSessionTest {
 
     @Test
     void cannotSkipSteps() {
-        assertThrows(IllegalStateException.class, session::markPaid);
-        assertThrows(IllegalStateException.class, () -> session.close(ENTRY, SpotRelease.IMMEDIATELY));
+        assertThrows(ConflictException.class, session::markPaid);
+        assertThrows(ConflictException.class, () -> session.close(ENTRY, SpotRelease.IMMEDIATELY));
         leave(SpotRelease.IMMEDIATELY);
-        assertThrows(IllegalStateException.class, () -> session.requestExit(hoursLater(3)));
+        assertThrows(ConflictException.class, () -> session.requestExit(hoursLater(3)));
     }
 
     @Test
@@ -69,7 +70,7 @@ class ParkingSessionTest {
         assertEquals(SpotState.OCCUPIED, spot.state());
         session.confirmSpotEmpty();
         assertEquals(SpotState.FREE, spot.state());
-        assertThrows(IllegalStateException.class, session::confirmSpotEmpty);
+        assertThrows(ConflictException.class, session::confirmSpotEmpty);
     }
 
     @Test

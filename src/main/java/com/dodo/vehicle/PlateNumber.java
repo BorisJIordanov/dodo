@@ -1,5 +1,6 @@
 package com.dodo.vehicle;
 
+import com.dodo.common.InvalidInputException;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -16,7 +17,7 @@ public record PlateNumber(String value) {
         Objects.requireNonNull(value, "value");
         value = normalise(value);
         if (value.isEmpty()) {
-            throw new IllegalArgumentException("Plate number is empty");
+            throw new InvalidInputException("Plate number is empty");
         }
     }
 

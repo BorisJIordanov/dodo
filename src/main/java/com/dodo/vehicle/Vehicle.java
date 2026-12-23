@@ -1,5 +1,6 @@
 package com.dodo.vehicle;
 
+import com.dodo.common.ConflictException;
 import com.dodo.common.PersistentEntity;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -29,7 +30,7 @@ public class Vehicle extends PersistentEntity {
     public void registerOwner(UserAccount newOwner) {
         Objects.requireNonNull(newOwner, "newOwner");
         if (owner != null && !owner.equals(newOwner)) {
-            throw new IllegalStateException("Vehicle " + plate + " already has an owner");
+            throw new ConflictException("Vehicle " + plate + " already has an owner");
         }
         owner = newOwner;
     }

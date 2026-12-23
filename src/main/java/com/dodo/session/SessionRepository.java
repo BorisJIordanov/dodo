@@ -1,5 +1,6 @@
 package com.dodo.session;
 
+import com.dodo.common.NotFoundException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.vehicle.PlateNumber;
 import com.dodo.vehicle.UserAccount;
@@ -16,7 +17,11 @@ public interface SessionRepository extends JpaRepository<ParkingSession, UUID> {
     /** Makes other transactions that lock the same session wait until this one ends. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from ParkingSession s where s.id = :id")
-    Optional<ParkingSession> lock(UUID id);
+    Optional<ParkingSession> findAndLock(UUID id);
+
+    default ParkingSession lock(UUID id) {
+        return findAndLock(id).orElseThrow(() -> new NotFoundException("Session", id));
+    }
 
     @Query("""
             select s from ParkingSession s join fetch s.vehicle

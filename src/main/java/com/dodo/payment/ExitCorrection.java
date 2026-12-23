@@ -1,5 +1,6 @@
 package com.dodo.payment;
 
+import com.dodo.common.ConflictException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.session.ParkingSession;
 import jakarta.persistence.Entity;
@@ -47,7 +48,7 @@ public class ExitCorrection extends PersistentEntity {
 
     void resolve(Instant now) {
         if (isResolved()) {
-            throw new IllegalStateException("Correction is already resolved");
+            throw new ConflictException("Correction is already resolved");
         }
         status = CorrectionStatus.RESOLVED;
         resolvedAt = now;

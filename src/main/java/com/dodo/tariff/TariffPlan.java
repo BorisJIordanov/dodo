@@ -1,5 +1,7 @@
 package com.dodo.tariff;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.InvalidInputException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.lot.ParkingLot;
 import jakarta.persistence.CascadeType;
@@ -44,10 +46,10 @@ public class TariffPlan extends PersistentEntity {
     /** Announces a price change. It may start now or later, never in the past. */
     public void scheduleChange(Instant validFrom, Money rate, Instant now) {
         if (validFrom.isBefore(now)) {
-            throw new IllegalArgumentException("A price change cannot start in the past");
+            throw new InvalidInputException("A price change cannot start in the past");
         }
         if (versions.stream().anyMatch(version -> version.validFrom().equals(validFrom))) {
-            throw new IllegalStateException(name + " already has a version starting at " + validFrom);
+            throw new ConflictException(name + " already has a version starting at " + validFrom);
         }
         versions.add(new TariffVersion(this, validFrom, rate));
     }
@@ -56,7 +58,7 @@ public class TariffPlan extends PersistentEntity {
         return versions.stream()
                 .filter(version -> !version.validFrom().isAfter(moment))
                 .max(Comparator.comparing(TariffVersion::validFrom))
-                .orElseThrow(() -> new IllegalStateException(name + " has no price at " + moment));
+                .orElseThrow(() -> new ConflictException(name + " has no price at " + moment));
     }
 
     public ParkingLot lot() {

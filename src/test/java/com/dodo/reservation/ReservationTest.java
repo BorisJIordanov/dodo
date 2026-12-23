@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.InvalidInputException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotType;
@@ -73,7 +74,7 @@ class ReservationTest {
 
     @Test
     void mustEndAfterItStarts() {
-        assertThrows(IllegalArgumentException.class,
+        assertThrows(InvalidInputException.class,
                 () -> new TemporaryReservation(ana, spot, START, START));
     }
 

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.ConflictException;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotState;
 import com.dodo.reservation.PermanentBilling;
@@ -53,7 +54,7 @@ class EntryServiceTest extends ParkingFixture {
     @Test
     void sameCarCannotEnterTwice() {
         enter(car("CB1111AA"), NOON);
-        assertThrows(IllegalStateException.class, () -> enter(car("CB1111AA"), hours(1)));
+        assertThrows(ConflictException.class, () -> enter(car("CB1111AA"), hours(1)));
     }
 
     @Test

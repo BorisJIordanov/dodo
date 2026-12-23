@@ -1,5 +1,7 @@
 package com.dodo.payment;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.NotFoundException;
 import com.dodo.lot.ParkingSpotRepository;
 import com.dodo.session.ParkingSession;
 import com.dodo.session.SessionRepository;
@@ -85,7 +87,8 @@ public class CorrectionService {
         String refundRef = gateway.refund(order.get().key(), order.get().chargeRef(), order.get().amount());
         transaction.executeWithoutResult(status -> {
             if (openRefund(correctionId).isPresent()) {
-                ExitCorrection correction = corrections.findById(correctionId).orElseThrow();
+                ExitCorrection correction = corrections.findById(correctionId)
+                .orElseThrow(() -> new NotFoundException("Correction", correctionId));
                 correction.refund().orElseThrow().succeed(refundRef, now);
                 correction.resolve(now);
             }
@@ -93,7 +96,8 @@ public class CorrectionService {
     }
 
     private Optional<RefundOrder> openRefund(UUID correctionId) {
-        ExitCorrection correction = corrections.findById(correctionId).orElseThrow();
+        ExitCorrection correction = corrections.findById(correctionId)
+                .orElseThrow(() -> new NotFoundException("Correction", correctionId));
         if (correction.isResolved()) {
             return Optional.empty();
         }
@@ -104,17 +108,17 @@ public class CorrectionService {
 
     private void requireCorrectable(ParkingSession charged, ParkingSession actual) {
         if (charged.status() != SessionStatus.CLOSED) {
-            throw new IllegalStateException("The charged session is not closed");
+            throw new ConflictException("The charged session is not closed");
         }
         if (!actual.isOpen() || actual.status() == SessionStatus.PAID
                 || payments.findCharge(actual, PaymentStatus.PENDING).isPresent()) {
-            throw new IllegalStateException("The car that left must still have an open, unpaid session");
+            throw new ConflictException("The car that left must still have an open, unpaid session");
         }
         if (actual.entryTime().isAfter(charged.exitTime().orElseThrow())) {
-            throw new IllegalStateException("The car entered after that exit");
+            throw new ConflictException("The car entered after that exit");
         }
         if (sessions.isInside(charged.vehicle().plate())) {
-            throw new IllegalStateException("Vehicle " + charged.vehicle().plate() + " has entered again since");
+            throw new ConflictException("Vehicle " + charged.vehicle().plate() + " has entered again since");
         }
     }
 
