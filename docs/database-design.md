@@ -97,6 +97,7 @@ erDiagram
         string name
         string email UK
         string role
+        string password_hash
     }
     SUBSCRIPTION {
         uuid id PK
@@ -155,7 +156,7 @@ erDiagram
 | `tariff` | `id` (PK), `lot_id` (FK → `parking_lot.id`, уникален), `name`, `type`. Тарифата на паркинга; засега всеки паркинг има една. |
 | `tariff_version` | `id` (PK), `tariff_id` (FK → `tariff.id`), `valid_from`, `rate`. Цена, която важи от началната дата `valid_from`. |
 | `payment` | `id` (PK), `session_id` (FK → `parking_session.id`), `corrects_payment_id` (nullable FK → `payment.id`), `kind`, `status`, `amount`, `provider_ref` (nullable), `idempotency_key`, `created_at`, `paid_at` (nullable). Плащане или възстановяване. `provider_ref` е номерът на транзакцията при банката или платежния оператор; данни на карти не се съхраняват. |
-| `user_account` | `id` (PK), `name`, `email`, `role`. Регистриран потребител и неговата роля. `password_hash` ще се добави заедно с автентикацията. |
+| `user_account` | `id` (PK), `name`, `email`, `role`, `password_hash` (nullable). Регистриран потребител и неговата роля. Имейлът се пази с малки букви. Без парола потребителят не може да влиза в системата. |
 | `subscription` | `id` (PK), `user_id` (FK → `user_account.id`), `lot_id` (FK → `parking_lot.id`), `start_date`, `end_date`. Месечен абонамент за клиент и паркинг. `end_date` е първият ден, който вече не е покрит. |
 | `reservation` | `id` (PK), `user_id` (FK → `user_account.id`), `spot_id` (FK → `parking_spot.id`), `kind`, `billing` (nullable, само за постоянна), `start_time`, `end_time` (nullable за постоянна резервация), `status`. Временна или постоянна резервация. |
 | `recognition_event` | `id` (PK), `session_id` (nullable FK → `parking_session.id`), `plate_read`, `plate_matched` (nullable), `match_type`, `captured_at`. Прочетеният номер, номерът, с който е съпоставен, и начинът на съпоставяне. Увереността на разпознаването ще се добави заедно с камерата. |
