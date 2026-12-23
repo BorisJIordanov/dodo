@@ -1,13 +1,26 @@
 package com.dodo.vehicle;
 
+import com.dodo.common.PersistentEntity;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import java.util.Objects;
 import java.util.Optional;
 
-/** A vehicle, identified by its plate. The owner is unknown until a user registers it. */
-public final class Vehicle {
+/** A vehicle with a unique plate. The owner is unknown until a user registers it. */
+@Entity
+public class Vehicle extends PersistentEntity {
 
-    private final PlateNumber plate;
+    @Column(name = "plate_number")
+    private PlateNumber plate;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "owner_user_id")
     private UserAccount owner;
+
+    protected Vehicle() {
+    }
 
     public Vehicle(PlateNumber plate) {
         this.plate = Objects.requireNonNull(plate, "plate");
@@ -31,15 +44,5 @@ public final class Vehicle {
 
     public boolean isOwnedBy(UserAccount user) {
         return user.equals(owner);
-    }
-
-    @Override
-    public boolean equals(Object other) {
-        return other instanceof Vehicle vehicle && plate.equals(vehicle.plate);
-    }
-
-    @Override
-    public int hashCode() {
-        return plate.hashCode();
     }
 }
