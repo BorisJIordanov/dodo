@@ -1,18 +1,22 @@
 package com.dodo;
 
+import com.dodo.common.AdjustableClock;
 import com.dodo.payment.FakeGateway;
 import com.dodo.session.CountingBarrier;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs against a real PostgreSQL in a container, shared by all tests. Every test starts empty. */
 @SpringBootTest(properties = "dodo.security.jwt-secret=only-for-tests-only-for-tests-only-for-tests")
-@Import({FakeGateway.class, CountingBarrier.class})
+@Import({FakeGateway.class, CountingBarrier.class, PostgresTest.TimeForTests.class})
 public abstract class PostgresTest {
 
     @ServiceConnection
@@ -28,6 +32,8 @@ public abstract class PostgresTest {
     protected FakeGateway gateway;
     @Autowired
     protected CountingBarrier barrier;
+    @Autowired
+    protected AdjustableClock clock;
 
     @BeforeEach
     void startEmpty() {
@@ -35,5 +41,16 @@ public abstract class PostgresTest {
         jdbc.execute("TRUNCATE vehicle, debt, recognition_event CASCADE");
         gateway.reset();
         barrier.reset();
+        clock.reset();
+    }
+
+    @TestConfiguration
+    static class TimeForTests {
+
+        @Bean
+        @Primary
+        AdjustableClock adjustableClock() {
+            return new AdjustableClock();
+        }
     }
 }

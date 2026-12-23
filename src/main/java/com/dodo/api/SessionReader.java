@@ -1,0 +1,50 @@
+package com.dodo.api;
+
+import com.dodo.common.NotFoundException;
+import com.dodo.lot.ParkingLot;
+import com.dodo.lot.ParkingLotRepository;
+import com.dodo.session.SessionRepository;
+import com.dodo.vehicle.PlateNumber;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.data.domain.Limit;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Reads sessions for the API. */
+@Service
+@Transactional(readOnly = true)
+class SessionReader {
+
+    private static final Limit LATEST = Limit.of(20);
+
+    private final SessionRepository sessions;
+    private final ParkingLotRepository lots;
+
+    SessionReader(SessionRepository sessions, ParkingLotRepository lots) {
+        this.sessions = sessions;
+        this.lots = lots;
+    }
+
+    public SessionView one(UUID sessionId) {
+        return sessions.findById(sessionId)
+                .map(SessionView::of)
+                .orElseThrow(() -> new NotFoundException("Session", sessionId));
+    }
+
+    public List<SessionView> open(UUID lotId) {
+        return sessions.findOpen(findLot(lotId)).stream().map(SessionView::of).toList();
+    }
+
+    public List<SessionView> spotChecks(UUID lotId) {
+        return sessions.findSpotChecks(findLot(lotId)).stream().map(SessionView::of).toList();
+    }
+
+    public List<SessionView> latest(PlateNumber plate) {
+        return sessions.findLatest(plate, LATEST).stream().map(SessionView::of).toList();
+    }
+
+    private ParkingLot findLot(UUID lotId) {
+        return lots.findById(lotId).orElseThrow(() -> new NotFoundException("Parking lot", lotId));
+    }
+}

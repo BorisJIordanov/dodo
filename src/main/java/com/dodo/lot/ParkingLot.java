@@ -57,6 +57,10 @@ public class ParkingLot extends PersistentEntity {
         return LocalDate.ofInstant(instant, timeZone);
     }
 
+    public ZoneId timeZone() {
+        return timeZone;
+    }
+
     public String name() {
         return name;
     }
