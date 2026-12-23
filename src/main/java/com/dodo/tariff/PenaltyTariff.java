@@ -1,5 +1,6 @@
 package com.dodo.tariff;
 
+import com.dodo.common.InvalidInputException;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.Objects;
@@ -12,7 +13,7 @@ public record PenaltyTariff(Tariff normal, BigDecimal multiplier) implements Tar
     public PenaltyTariff {
         Objects.requireNonNull(normal, "normal");
         if (multiplier.compareTo(BigDecimal.ONE) < 0) {
-            throw new IllegalArgumentException("Penalty cannot be cheaper than the normal price");
+            throw new InvalidInputException("Penalty cannot be cheaper than the normal price");
         }
     }
 

@@ -1,5 +1,6 @@
 package com.dodo.recognition;
 
+import com.dodo.common.NotFoundException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
 import com.dodo.payment.ExitResult;
@@ -33,7 +34,8 @@ public class ExitGate {
 
     /** @return the result of the exit, or empty when an operator has to identify the car */
     public Optional<ExitResult> leave(UUID lotId, PlateNumber read, Instant now) {
-        ParkingLot lot = lots.findById(lotId).orElseThrow();
+        ParkingLot lot = lots.findById(lotId)
+                .orElseThrow(() -> new NotFoundException("Parking lot", lotId));
         PlateMatch match = matcher.match(read, sessions.findOpen(lot));
         events.save(new RecognitionEvent(read, match, now));
         SpotRelease release = match.type() == MatchType.EXACT

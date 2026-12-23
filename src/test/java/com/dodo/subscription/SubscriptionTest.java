@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.common.InvalidInputException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.UserAccount;
@@ -32,7 +33,7 @@ class SubscriptionTest {
 
     @Test
     void needsAtLeastOneMonth() {
-        assertThrows(IllegalArgumentException.class, () -> Subscription.monthly(ana, lot, START, 0));
+        assertThrows(InvalidInputException.class, () -> Subscription.monthly(ana, lot, START, 0));
     }
 
     @Test

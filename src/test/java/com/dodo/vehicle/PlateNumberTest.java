@@ -3,6 +3,7 @@ package com.dodo.vehicle;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.dodo.common.InvalidInputException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -17,7 +18,7 @@ class PlateNumberTest {
 
     @Test
     void rejectsAnEmptyPlate() {
-        assertThrows(IllegalArgumentException.class, () -> new PlateNumber(" - "));
+        assertThrows(InvalidInputException.class, () -> new PlateNumber(" - "));
     }
 
     @Test

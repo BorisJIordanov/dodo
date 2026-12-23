@@ -1,5 +1,6 @@
 package com.dodo.lot;
 
+import com.dodo.common.ConflictException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.vehicle.Vehicle;
 import jakarta.persistence.Entity;
@@ -41,7 +42,7 @@ public class ParkingSpot extends PersistentEntity {
     public void occupy(Vehicle vehicle, Optional<? extends SpotHold> hold) {
         requireState(SpotState.FREE);
         if (hold.isPresent() && !hold.get().isHeldBy(vehicle)) {
-            throw new IllegalStateException("Spot " + code + " is reserved for someone else");
+            throw new ConflictException("Spot " + code + " is reserved for someone else");
         }
         state = SpotState.OCCUPIED;
     }
@@ -89,7 +90,7 @@ public class ParkingSpot extends PersistentEntity {
 
     private void requireState(SpotState required) {
         if (state != required) {
-            throw new IllegalStateException("Spot " + code + " is " + state + ", expected " + required);
+            throw new ConflictException("Spot " + code + " is " + state + ", expected " + required);
         }
     }
 }

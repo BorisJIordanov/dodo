@@ -1,5 +1,7 @@
 package com.dodo.session;
 
+import com.dodo.common.InvalidInputException;
+import com.dodo.common.NotFoundException;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.ParkingSpotRepository;
 import com.dodo.reservation.Reservation;
@@ -34,10 +36,11 @@ public class RelocationService {
      */
     @Transactional
     public Optional<TemporaryReservation> relocate(UUID sessionId, UUID actualSpotId, Instant now) {
-        ParkingSession session = sessions.lock(sessionId).orElseThrow();
-        ParkingSpot actualSpot = spots.findById(actualSpotId).orElseThrow();
+        ParkingSession session = sessions.lock(sessionId);
+        ParkingSpot actualSpot = spots.findById(actualSpotId)
+                .orElseThrow(() -> new NotFoundException("Spot", actualSpotId));
         if (!actualSpot.zone().lot().equals(session.spot().zone().lot())) {
-            throw new IllegalArgumentException("The spot is in another parking lot");
+            throw new InvalidInputException("The spot is in another parking lot");
         }
         spots.lock(session.spot(), actualSpot);
 
@@ -58,6 +61,6 @@ public class RelocationService {
     /** An operator has seen that the spot is empty after an uncertain exit. */
     @Transactional
     public void confirmSpotEmpty(UUID sessionId) {
-        sessions.lock(sessionId).orElseThrow().confirmSpotEmpty();
+        sessions.lock(sessionId).confirmSpotEmpty();
     }
 }

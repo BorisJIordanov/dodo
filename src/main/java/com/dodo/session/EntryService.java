@@ -1,5 +1,7 @@
 package com.dodo.session;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.NotFoundException;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
 import com.dodo.lot.ParkingSpot;
@@ -72,10 +74,12 @@ public class EntryService {
 
     private ParkingSession startSession(UUID lotId, PlateNumber plate, SpotType type, Instant now) {
         if (sessions.isInside(plate)) {
-            throw new IllegalStateException("Vehicle " + plate + " is already inside");
+            throw new ConflictException("Vehicle " + plate + " is already inside");
         }
-        ParkingLot lot = lots.findById(lotId).orElseThrow();
-        TariffPlan prices = tariffs.findByLot(lot).orElseThrow();
+        ParkingLot lot = lots.findById(lotId)
+                .orElseThrow(() -> new NotFoundException("Parking lot", lotId));
+        TariffPlan prices = tariffs.findByLot(lot)
+                .orElseThrow(() -> new ConflictException(lot.name() + " has no tariff yet"));
         Vehicle vehicle = vehicles.findByPlate(plate).orElseGet(() -> vehicles.save(new Vehicle(plate)));
         reservations.expireNoShows(lot, now);
 
