@@ -22,6 +22,11 @@ dodo:
   camera:
     # The program that finds the video behind a YouTube link.
     yt-dlp: ${YT_DLP:yt-dlp}
+  demo:
+    # Fills an empty installation with sample data. Read only in the demo profile.
+    password: ${DEMO_PASSWORD:}
+  website:
+    currency: ${CURRENCY:EUR}
   security:
     # Signs the sign-in tokens. At least 32 bytes, different for every installation.
     jwt-secret: ${JWT_SECRET:}

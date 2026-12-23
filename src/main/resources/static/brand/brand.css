@@ -1,0 +1,62 @@
+/* The dodo look, shared by the public site, the staff console and the drivers' app. */
+
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Sofia Sans";
+  src: url("fonts/sofia-sans-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("fonts/sofia-sans-extra-condensed-cyrillic-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+  unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116;
+}
+@font-face {
+  font-family: "Sofia Sans Extra Condensed";
+  src: url("fonts/sofia-sans-extra-condensed-latin-wght-normal.woff2") format("woff2");
+  font-weight: 1 1000;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122, U+2190-2193, U+2212;
+}
+
+:root {
+  --sign: #0a49c4;         /* the blue of a parking sign: main colour, buttons, links */
+  --sign-deep: #07358f;
+  --sign-pale: #dfe8fb;
+  --asphalt: #20242b;      /* text and dark surfaces */
+  --asphalt-soft: #565e6b; /* secondary text */
+  --concrete: #e8ebee;     /* page ground */
+  --concrete-line: #c9cfd6;
+  --paint: #ffffff;        /* painted lines and panels */
+  --beak: #ffb300;         /* the barrier, and what needs attention; never text on white */
+  --free: #0b7a55;
+  --taken: #c23325;
+
+  --text: "Sofia Sans", system-ui, sans-serif;
+  --display: "Sofia Sans Extra Condensed", "Sofia Sans", system-ui, sans-serif;
+}
+
+/* A Bulgarian registration plate: <span class="plate">СВ 1234 АВ</span> */
+.plate {
+  display: inline-block;
+  padding: .02em .4em .02em .7em;
+  border: 1px solid var(--asphalt);
+  border-radius: .2em;
+  background: linear-gradient(90deg, var(--sign) .36em, var(--paint) .36em);
+  color: var(--asphalt);
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.15em;
+  letter-spacing: .05em;
+  white-space: nowrap;
+}
