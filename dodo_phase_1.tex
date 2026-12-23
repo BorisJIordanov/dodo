@@ -127,7 +127,7 @@
 Тарифен модул & Конфигурируеми тарифи: почасова, дневна, абонаментна; всяка промяна на цена има начална дата \\
 Табло в реално време & Визуализация на заетостта по зони и обекти, за оператори и администратори \\
 Репортинг & Статистика за заетост, приходи, пикови часове -- за вземане на бизнес решения \\
-Абонаменти & Регистрирани потребители с месечен/годишен абонамент, автоматично прилагана тарифа \\
+Абонаменти & Регистрирани потребители с месечен абонамент, автоматично прилагана тарифа \\
 Резервации & Временни (за клиенти, за определен период) и постоянни (за ръководители и титуляри на места) \\
 Роли и достъп & Шофьор (преглед), Оператор (управление на сесии), Администратор (управление на тарифи и настройки) \\
 \bottomrule
@@ -282,6 +282,7 @@ Build система & Maven или Gradle & \\
 \node[ent, right=1.5cm of spot] (reservation) {reservation};
 \node[ent, right=1.5cm of tariff] (recognition) {recognition\_event};
 \node[ent, right=1.5cm of version] (correction) {exit\_correction};
+\node[ent, below=1.3cm of correction] (debt) {debt};
 
 \draw[rel] (zone) -- (lot);
 \draw[rel] (spot) -- (zone);
@@ -291,6 +292,7 @@ Build система & Maven или Gradle & \\
 \draw[rel] (version) -- (tariff);
 \draw[rel] (reservation) -- (spot);
 \draw[rel] (recognition) -- (session);
+\draw[rel] (debt) -- (correction);
 \draw[rel] (correction.north west) -- (session.south east);
 \draw[rel] (payment) -- (session);
 \draw[rel] (sub) -- (user);
@@ -314,14 +316,14 @@ dodo/
 
 \section{План за следващите стъпки}
 \begin{enumerate}[leftmargin=1.5cm]
-  \item Доменен модел (включително резервации) и логика в паметта, с unit тестове (без база данни)
+  \item Доменен модел (включително резервации и месечни абонаменти) и логика в паметта, с unit тестове (без база данни)
   \item Свързване с PostgreSQL чрез Spring Data JPA
   \item REST API за влизане/излизане, сесии, тарифи
   \item Интеграция на модула за разпознаване на номер (OpenCV + Tesseract) с уеб камера
   \item Docker Compose за приложение и база данни
   \item Разгръщане на инстанция в облака; проверка на изолацията между клиентски инстанции
   \item Endpoint-и за табло и репортинг
-  \item Разширения: абонаменти, зареждане на електромобили, алтернативен видео източник
+  \item Разширения: зареждане на електромобили, алтернативен видео източник
 \end{enumerate}
 
 \clearpage
@@ -388,8 +390,8 @@ public class ParkingSpot {
     private final SpotType type;
     private SpotState state = SpotState.FREE;
 
-    // hold: активната резервация за мястото, ако има такава
-    public void occupy(Vehicle vehicle, Optional<Reservation> hold) {
+    // hold: активната резервация (Reservation реализира SpotHold)
+    public void occupy(Vehicle vehicle, Optional<SpotHold> hold) {
         if (state != SpotState.FREE)
             throw new IllegalStateException("Мястото не е свободно");
         if (hold.isPresent() && !hold.get().isHeldBy(vehicle))
@@ -430,9 +432,10 @@ tariff\_version & id, tariff\_id (FK), valid\_from, rate, config (jsonb) \\
 payment & id, session\_id (FK), corrects\_payment\_id (FK, nullable), kind, status, amount, method, provider\_ref, idempotency\_key, created\_at, paid\_at \\
 user\_account & id, name, email (unique), role, password\_hash \\
 subscription & id, user\_id (FK), lot\_id (FK), tariff\_id (FK), start\_date, end\_date \\
-reservation & id, user\_id (FK), spot\_id (FK), kind, start\_time, end\_time (nullable), status \\
+reservation & id, user\_id (FK), spot\_id (FK), kind, billing (nullable), start\_time, end\_time (nullable), status \\
 recognition\_event & id, session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, confidence, captured\_at \\
 exit\_correction & id, charged\_session\_id (FK), actual\_session\_id (FK, nullable), payment\_id (FK, nullable), status, detected\_at, resolved\_at \\
+debt & id, plate\_number, amount, correction\_id (FK), settled\_by\_payment\_id (FK, nullable) \\
 \bottomrule
 \end{longtable}
 
