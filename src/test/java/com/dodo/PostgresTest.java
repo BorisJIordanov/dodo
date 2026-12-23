@@ -1,14 +1,18 @@
 package com.dodo;
 
+import com.dodo.payment.FakeGateway;
+import com.dodo.session.CountingBarrier;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs against a real PostgreSQL in a container, shared by all tests. Every test starts empty. */
 @SpringBootTest
+@Import({FakeGateway.class, CountingBarrier.class})
 public abstract class PostgresTest {
 
     @ServiceConnection
@@ -20,10 +24,16 @@ public abstract class PostgresTest {
 
     @Autowired
     protected JdbcTemplate jdbc;
+    @Autowired
+    protected FakeGateway gateway;
+    @Autowired
+    protected CountingBarrier barrier;
 
     @BeforeEach
-    void emptyTheDatabase() {
+    void startEmpty() {
         jdbc.execute("TRUNCATE user_account, parking_lot CASCADE");
         jdbc.execute("TRUNCATE vehicle, debt, recognition_event CASCADE");
+        gateway.reset();
+        barrier.reset();
     }
 }

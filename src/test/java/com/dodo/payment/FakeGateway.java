@@ -1,16 +1,16 @@
 package com.dodo.payment;
 
 import com.dodo.tariff.Money;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** A bank that remembers keys, and can be told to decline or to lose its answer. */
 public class FakeGateway implements PaymentGateway {
 
-    public final Map<UUID, Money> charged = new HashMap<>();
-    public final Map<UUID, Money> refunded = new HashMap<>();
+    public final Map<UUID, Money> charged = new ConcurrentHashMap<>();
+    public final Map<UUID, Money> refunded = new ConcurrentHashMap<>();
     public boolean declines;
     public boolean losesAnswer;
 
@@ -29,6 +29,13 @@ public class FakeGateway implements PaymentGateway {
         refunded.put(key, amount);
         answer();
         return "refund-" + key;
+    }
+
+    public void reset() {
+        charged.clear();
+        refunded.clear();
+        declines = false;
+        losesAnswer = false;
     }
 
     private void answer() {
