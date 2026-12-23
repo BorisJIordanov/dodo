@@ -6,3 +6,6 @@
 *.out
 *.synctex.gz
 *.toc
+
+# Maven build output
+target/
