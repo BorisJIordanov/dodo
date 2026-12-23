@@ -33,7 +33,7 @@ dodo:
     # Fills an empty installation with sample data. Read only in the demo profile.
     password: ${DEMO_PASSWORD:}
   website:
-    currency: ${CURRENCY:EUR}
+    currency: EUR
   security:
     # Signs the sign-in tokens. At least 32 bytes, different for every installation.
     jwt-secret: ${JWT_SECRET:}
