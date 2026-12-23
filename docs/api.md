@@ -26,7 +26,7 @@ POST /api/auth/login
 | `GET /me` | Собственият профил. |
 | `PUT /me/password` | Смяна на паролата: `currentPassword`, `newPassword`. |
 | `GET /me/vehicles` | Собствените автомобили. |
-| `GET /me/sessions` | Последните 20 престоя. |
+| `GET /me/sessions` | Последните 20 престоя. `costSoFar` е цената, ако автомобилът излезе сега, без стари задължения. |
 | `GET /me/reservations` | Собствените резервации. |
 | `GET /me/subscriptions` | Собствените абонаменти. |
 

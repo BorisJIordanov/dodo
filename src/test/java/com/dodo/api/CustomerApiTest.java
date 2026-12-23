@@ -129,6 +129,7 @@ class CustomerApiTest extends ApiTest {
         JsonNode mine = bodyOf(get(driver, "/api/me/sessions"));
         assertThat(mine).hasSize(1);
         assertThat(mine.get(0).get("plate").asString()).isEqualTo("CB1111AA");
+        assertThat(mine.get(0).get("lot").asString()).isEqualTo("Center");
         assertThat(bodyOf(get(driver, "/api/me/vehicles"))).hasSize(1);
 
         accounts.create("Petar", "petar@example.com", UserRole.DRIVER, PASSWORD);
@@ -137,6 +138,22 @@ class CustomerApiTest extends ApiTest {
             assertThat(bodyOf(get(petar, "/api/me/" + path))).as(path).isEmpty();
             assertThat(get(null, "/api/me/" + path)).as(path).hasStatus(401);
         }
+    }
+
+    @Test
+    void driverSeesTheCostGrowUntilTheCarLeaves() {
+        registerCar(ana, "CB1111AA");
+        spotOfEntry("CB1111AA");
+        clock.forward(Duration.ofMinutes(90));
+        JsonNode parked = bodyOf(get(driver, "/api/me/sessions")).get(0);
+        assertThat(parked.get("costSoFar").decimalValue()).isEqualByComparingTo("4");
+        assertThat(parked.get("amount").isNull()).isTrue();
+
+        post(operator, "/api/lots/" + lot + "/exits", """
+                {"plate": "CB1111AA"}""");
+        JsonNode left = bodyOf(get(driver, "/api/me/sessions")).get(0);
+        assertThat(left.get("costSoFar").isNull()).isTrue();
+        assertThat(left.get("amount").decimalValue()).isEqualByComparingTo("4");
     }
 
     @Test
