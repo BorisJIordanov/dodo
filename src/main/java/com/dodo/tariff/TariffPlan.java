@@ -61,6 +61,11 @@ public class TariffPlan extends PersistentEntity {
                 .orElseThrow(() -> new ConflictException(name + " has no price at " + moment));
     }
 
+    /** Every price, oldest first. */
+    public List<TariffVersion> versions() {
+        return versions.stream().sorted(Comparator.comparing(TariffVersion::validFrom)).toList();
+    }
+
     public ParkingLot lot() {
         return lot;
     }
