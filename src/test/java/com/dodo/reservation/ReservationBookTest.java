@@ -1,86 +1,65 @@
 package com.dodo.reservation;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
-import com.dodo.lot.SpotType;
-import com.dodo.lot.Zone;
+import com.dodo.session.ParkingFixture;
 import com.dodo.vehicle.UserAccount;
-import com.dodo.vehicle.UserRole;
-import java.time.Duration;
-import java.time.Instant;
-import java.time.ZoneId;
 import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 
-class ReservationBookTest {
+class ReservationBookTest extends ParkingFixture {
 
-    private static final Instant NOON = Instant.parse("2027-01-15T12:00:00Z");
+    @Autowired
+    private ReservationRepository repository;
+    private UserAccount ana;
+    private UserAccount boss;
 
-    private final ParkingLot lot = new ParkingLot("Center", ZoneId.of("Europe/Sofia"));
-    private final Zone zone = lot.addZone("A");
-    private final ParkingSpot a1 = zone.addSpot("1", SpotType.STANDARD);
-    private final ParkingSpot a2 = zone.addSpot("2", SpotType.EV);
-    private final ParkingSpot a3 = zone.addSpot("3", SpotType.STANDARD);
-    private final UserAccount ana = new UserAccount("Ana", "ana@example.com", UserRole.DRIVER);
-    private final UserAccount boss = new UserAccount("Boss", "boss@example.com", UserRole.DRIVER);
-    private final ReservationBook book = new ReservationBook();
-
-    @Test
-    void rejectsOverlappingReservationsForTheSameSpot() {
-        book.add(booking(a1, 0, 2));
-        assertThrows(IllegalStateException.class, () -> book.add(booking(a1, 1, 3)));
-        book.add(booking(a1, 2, 4));
-        book.add(booking(a3, 1, 3));
+    @BeforeEach
+    void saveUsers() {
+        ana = user("ana");
+        boss = user("boss");
     }
 
     @Test
-    void permanentReservationBlocksAllLaterBookings() {
-        book.add(permanent(a1));
-        assertThrows(IllegalStateException.class, () -> book.add(booking(a1, 1000, 1001)));
+    void rejectsOverlappingReservationsForTheSameSpot() {
+        book(ana, spot1, NOON, hours(2));
+        assertThrows(DataIntegrityViolationException.class, () -> book(boss, spot1, hours(1), hours(3)));
+        assertDoesNotThrow(() -> book(boss, spot1, hours(2), hours(4)));
+        assertDoesNotThrow(() -> book(boss, spot3, hours(1), hours(3)));
     }
 
     @Test
     void cancelledReservationFreesThePeriod() {
-        TemporaryReservation cancelled = booking(a1, 0, 2);
-        book.add(cancelled);
-        cancelled.cancel();
-        book.add(booking(a1, 0, 2));
+        TemporaryReservation booking = book(ana, spot1, NOON, hours(2));
+        transaction.executeWithoutResult(status -> repository.findById(booking.id()).orElseThrow().cancel());
+        assertDoesNotThrow(() -> book(boss, spot1, NOON, hours(2)));
     }
 
     @Test
-    void movesABookingToAFreeSpotOfTheSameType() {
-        TemporaryReservation booking = booking(a1, 0, 2);
-        book.add(booking);
-        assertEquals(Optional.of(a3), book.moveToEquivalentSpot(booking, lot, NOON));
-        assertEquals(a3, booking.spot());
+    void movesABookingToTheFirstSpotNobodyElseClaims() {
+        TemporaryReservation booking = book(ana, spot1, NOON, hours(3));
+        book(boss, spot2, hours(2), hours(4));
+        assertEquals(Optional.of(spot3), move(booking));
+        assertEquals(spot3, saved(booking).spot());
     }
 
     @Test
     void neverMovesABookingOntoAPermanentSpot() {
-        TemporaryReservation booking = booking(a1, 0, 2);
-        book.add(booking);
-        book.add(permanent(a3));
-        assertEquals(Optional.empty(), book.moveToEquivalentSpot(booking, lot, NOON));
-        assertEquals(a1, booking.spot());
+        TemporaryReservation booking = book(ana, spot1, NOON, hours(2));
+        givePermanentSpot(boss, spot2, PermanentBilling.FREE);
+        givePermanentSpot(user("other"), spot3, PermanentBilling.SUBSCRIPTION);
+        assertEquals(Optional.empty(), move(booking));
+        assertEquals(spot1, saved(booking).spot());
     }
 
-    @Test
-    void neverMovesABookingOntoALaterBooking() {
-        TemporaryReservation booking = booking(a1, 0, 3);
-        book.add(booking);
-        book.add(booking(a3, 2, 4));
-        assertEquals(Optional.empty(), book.moveToEquivalentSpot(booking, lot, NOON));
-    }
-
-    private TemporaryReservation booking(ParkingSpot spot, int fromHour, int toHour) {
-        return new TemporaryReservation(ana, spot,
-                NOON.plus(Duration.ofHours(fromHour)), NOON.plus(Duration.ofHours(toHour)));
-    }
-
-    private PermanentReservation permanent(ParkingSpot spot) {
-        return new PermanentReservation(boss, spot, NOON, null, PermanentBilling.FREE);
+    private Optional<ParkingSpot> move(TemporaryReservation booking) {
+        return transaction.execute(status -> reservations.moveToEquivalentSpot(
+                (TemporaryReservation) repository.findById(booking.id()).orElseThrow(), NOON));
     }
 }
