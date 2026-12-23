@@ -65,6 +65,7 @@ class CustomerApiTest extends ApiTest {
         registerCar(ana, "CB1111AA");
         MvcTestResult booking = book(spot1, "2027-01-15T12:10:00Z", "2027-01-15T15:00:00Z");
         assertThat(booking).hasStatus(201);
+        assertThat(bodyOf(booking).get("lot").asString()).isEqualTo("Center");
         assertThat(spotOfEntry("CB9999XX")).isEqualTo("2");
         assertThat(spotOfEntry("CB1111AA")).isEqualTo("1");
         assertThat(bodyOf(get(driver, "/api/me/reservations")).get(0).get("status").asString()).isEqualTo("USED");
