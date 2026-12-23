@@ -12,11 +12,11 @@ public final class PaymentLedger {
 
     private final List<Payment> payments = new ArrayList<>();
 
-    Payment startCharge(ParkingSession session, Money amount, Money collectedDebt, Instant now) {
+    Payment startCharge(ParkingSession session, Money amount, Instant now) {
         if (pendingCharge(session).isPresent() || successfulCharge(session).isPresent()) {
             throw new IllegalStateException("Session is already charged");
         }
-        return add(Payment.charge(session, amount, collectedDebt, now));
+        return add(Payment.charge(session, amount, now));
     }
 
     Payment startRefund(Payment charge, Money amount, Instant now) {
@@ -43,7 +43,7 @@ public final class PaymentLedger {
     private Optional<Payment> findCharge(ParkingSession session, PaymentStatus status) {
         return payments.stream()
                 .filter(payment -> payment.kind() == PaymentKind.CHARGE
-                        && payment.session() == session && payment.status() == status)
+                        && payment.session().equals(session) && payment.status() == status)
                 .findFirst();
     }
 }

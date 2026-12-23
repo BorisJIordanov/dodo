@@ -8,10 +8,9 @@ import com.dodo.reservation.PermanentBilling;
 import com.dodo.reservation.PermanentReservation;
 import com.dodo.reservation.ReservationBook;
 import com.dodo.subscription.SubscriptionBook;
-import com.dodo.tariff.HourlyTariff;
 import com.dodo.tariff.Money;
-import com.dodo.tariff.Tariff;
 import com.dodo.tariff.TariffPlan;
+import com.dodo.tariff.TariffType;
 import com.dodo.vehicle.PlateNumber;
 import com.dodo.vehicle.UserAccount;
 import com.dodo.vehicle.UserRole;
@@ -31,8 +30,8 @@ public class ParkingFixture {
     public final ParkingSpot spot2 = zone.addSpot("2", SpotType.STANDARD);
     public final ParkingSpot spot3 = zone.addSpot("3", SpotType.STANDARD);
 
-    public final Tariff hourly = new HourlyTariff(Money.of("2"));
-    public final TariffPlan tariffs = new TariffPlan("Hourly", Instant.EPOCH, hourly);
+    public final TariffPlan tariffs =
+            new TariffPlan(lot, "Hourly", TariffType.HOURLY, Instant.EPOCH, Money.of("2"));
     public final ReservationBook reservations = new ReservationBook();
     public final SubscriptionBook subscriptions = new SubscriptionBook();
     public final SessionRegistry sessions = new SessionRegistry();
@@ -40,7 +39,7 @@ public class ParkingFixture {
 
     public final EntryService entry =
             new EntryService(lot, reservations, subscriptions, tariffs, sessions, barrier);
-    public final RelocationService relocation = new RelocationService(lot, reservations, tariffs);
+    public final RelocationService relocation = new RelocationService(lot, reservations);
 
     public ParkingSession enter(Vehicle vehicle, Instant now) {
         return entry.enter(vehicle, SpotType.STANDARD, now);

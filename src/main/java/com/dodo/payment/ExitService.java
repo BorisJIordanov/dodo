@@ -40,22 +40,22 @@ public final class ExitService {
         Payment payment = ledger.pendingCharge(session).orElse(null);
         if (payment == null) {
             PlateNumber plate = session.vehicle().plate();
-            Money debt = debts.owedBy(plate);
-            Money total = session.requestExit(now).plus(debt);
+            Money total = session.requestExit(now).plus(debts.owedBy(plate));
             if (!total.isPositive()) {
                 session.markPaid();
                 return true;
             }
-            payment = ledger.startCharge(session, total, debt, now);
+            payment = ledger.startCharge(session, total, now);
+            debts.collect(plate, payment);
         }
         // An unknown outcome throws here. The payment stays pending and the next try repeats the same key.
         Optional<String> providerRef = gateway.charge(payment.idempotencyKey(), payment.amount());
         if (providerRef.isEmpty()) {
             payment.fail();
+            debts.oweAgain(payment);
             return false;
         }
         payment.succeed(providerRef.get(), now);
-        debts.settle(session.vehicle().plate(), payment.collectedDebt());
         session.markPaid();
         return true;
     }

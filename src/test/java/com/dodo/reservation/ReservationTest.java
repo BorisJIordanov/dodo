@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingSpot;
 import com.dodo.lot.SpotType;
 import com.dodo.vehicle.PlateNumber;
@@ -13,6 +14,7 @@ import com.dodo.vehicle.UserRole;
 import com.dodo.vehicle.Vehicle;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import org.junit.jupiter.api.Test;
 
 class ReservationTest {
@@ -21,7 +23,7 @@ class ReservationTest {
     private static final Instant END = START.plus(Duration.ofHours(3));
 
     private final UserAccount ana = new UserAccount("Ana", "ana@example.com", UserRole.DRIVER);
-    private final ParkingSpot spot = new ParkingSpot("A1", SpotType.STANDARD);
+    private final ParkingSpot spot = new ParkingLot("Center", ZoneId.of("Europe/Sofia")).addZone("A").addSpot("1", SpotType.STANDARD);
     private final TemporaryReservation booking = new TemporaryReservation(ana, spot, START, END);
 
     @Test

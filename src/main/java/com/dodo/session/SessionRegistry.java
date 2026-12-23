@@ -25,7 +25,7 @@ public final class SessionRegistry {
     }
 
     public Optional<ParkingSession> openSessionOf(Vehicle vehicle) {
-        return openSessions().stream().filter(session -> session.vehicle().equals(vehicle)).findFirst();
+        return openSessions().stream().filter(session -> session.vehicle().plate().equals(vehicle.plate())).findFirst();
     }
 
     void requireNoOpenSession(Vehicle vehicle) {

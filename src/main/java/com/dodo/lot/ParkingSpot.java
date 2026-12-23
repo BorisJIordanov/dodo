@@ -1,17 +1,34 @@
 package com.dodo.lot;
 
+import com.dodo.common.PersistentEntity;
 import com.dodo.vehicle.Vehicle;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import java.util.Objects;
 import java.util.Optional;
 
 /** One parking spot. It guards its own state changes. */
-public final class ParkingSpot {
+@Entity
+public class ParkingSpot extends PersistentEntity {
 
-    private final String code;
-    private final SpotType type;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "zone_id")
+    private Zone zone;
+    private String code;
+    @Enumerated(EnumType.STRING)
+    private SpotType type;
+    @Enumerated(EnumType.STRING)
     private SpotState state = SpotState.FREE;
 
-    public ParkingSpot(String code, SpotType type) {
+    protected ParkingSpot() {
+    }
+
+    ParkingSpot(Zone zone, String code, SpotType type) {
+        this.zone = Objects.requireNonNull(zone, "zone");
         this.code = Objects.requireNonNull(code, "code");
         this.type = Objects.requireNonNull(type, "type");
     }
@@ -52,6 +69,10 @@ public final class ParkingSpot {
 
     public boolean isFree() {
         return state == SpotState.FREE;
+    }
+
+    public Zone zone() {
+        return zone;
     }
 
     public String code() {
