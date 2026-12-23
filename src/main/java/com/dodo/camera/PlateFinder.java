@@ -11,17 +11,22 @@ import static org.bytedeco.opencv.global.opencv_imgproc.INTER_AREA;
 import static org.bytedeco.opencv.global.opencv_imgproc.INTER_CUBIC;
 import static org.bytedeco.opencv.global.opencv_imgproc.RETR_LIST;
 import static org.bytedeco.opencv.global.opencv_imgproc.THRESH_BINARY_INV;
+import static org.bytedeco.opencv.global.opencv_imgproc.THRESH_OTSU;
+import static org.bytedeco.opencv.global.opencv_imgproc.THRESH_TRUNC;
 import static org.bytedeco.opencv.global.opencv_imgproc.adaptiveThreshold;
 import static org.bytedeco.opencv.global.opencv_imgproc.boundingRect;
 import static org.bytedeco.opencv.global.opencv_imgproc.cvtColor;
 import static org.bytedeco.opencv.global.opencv_imgproc.findContours;
 import static org.bytedeco.opencv.global.opencv_imgproc.getRotationMatrix2D;
 import static org.bytedeco.opencv.global.opencv_imgproc.resize;
+import static org.bytedeco.opencv.global.opencv_imgproc.threshold;
 import static org.bytedeco.opencv.global.opencv_imgproc.warpAffine;
 
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.function.Supplier;
+import java.util.stream.Stream;
 import org.bytedeco.javacpp.indexer.DoubleIndexer;
 import org.bytedeco.opencv.opencv_core.Mat;
 import org.bytedeco.opencv.opencv_core.MatVector;
@@ -34,32 +39,42 @@ import org.bytedeco.opencv.opencv_core.Size;
 final class PlateFinder {
 
     private static final int WORKING_WIDTH = 1280;
-    private static final int MAX_CANDIDATES = 6;
-    private static final int LINE_HEIGHT = 96;
+    /** Small pictures are enlarged, so that thin gaps between a character and the frame are not lost. */
+    private static final double MAX_ENLARGEMENT = 2.5;
+    private static final int MAX_CANDIDATES = 12;
+    /** Each row is drawn in two sizes and two degrees of contrast, because no single one is read best every time. */
+    private static final int SOFT_LINE_HEIGHT = 96;
+    private static final int SHARP_LINE_HEIGHT = 64;
     private static final int MIN_CHARACTERS = 5;
     private static final int MAX_CHARACTERS = 9;
     private static final int MIN_CHARACTER_HEIGHT = 11;
     private static final double MAX_SLOPE = 0.4;
     /** The neighbourhood each pixel is compared with. Two sizes cover near and distant cars. */
-    private static final int[] NEIGHBOURHOODS = {19, 61};
+    private static final int[] NEIGHBOURHOODS = {19, 35, 61};
+    /** How much darker than its neighbourhood ink must be. */
+    private static final int[] CONTRASTS = {6, 14};
 
     private PlateFinder() {
     }
 
-    /** @return black characters on white, one picture for each candidate, the largest first */
-    static List<Mat> find(Mat picture) {
+    /** @return black characters on white, several pictures for each candidate, prepared only when they are needed */
+    static Stream<Mat> find(Mat picture) {
         Mat gray = toGray(picture);
         List<Row> rows = new ArrayList<>();
         for (int neighbourhood : NEIGHBOURHOODS) {
-            Mat ink = new Mat();
-            adaptiveThreshold(gray, ink, 255, ADAPTIVE_THRESH_MEAN_C, THRESH_BINARY_INV, neighbourhood, 12);
-            rows.addAll(rowsOf(characterBoxes(ink)));
+            for (int contrast : CONTRASTS) {
+                Mat ink = new Mat();
+                adaptiveThreshold(gray, ink, 255, ADAPTIVE_THRESH_MEAN_C, THRESH_BINARY_INV, neighbourhood, contrast);
+                rows.addAll(rowsOf(characterBoxes(ink)));
+            }
         }
         return rows.stream()
                 .sorted(Comparator.comparingInt(Row::height).reversed())
                 .limit(MAX_CANDIDATES)
-                .map(row -> straighten(onlyCharacters(gray, row), row))
-                .toList();
+                .flatMap(row -> Stream.<Supplier<Mat>>of(
+                        () -> straighten(onlyCharacters(gray, row, false), row, SOFT_LINE_HEIGHT),
+                        () -> straighten(onlyCharacters(gray, row, true), row, SHARP_LINE_HEIGHT)))
+                .map(Supplier::get);
     }
 
     private static Mat toGray(Mat picture) {
@@ -69,13 +84,10 @@ final class PlateFinder {
         } else {
             cvtColor(picture, gray, COLOR_BGR2GRAY);
         }
-        if (gray.cols() <= WORKING_WIDTH) {
-            return gray;
-        }
-        Mat smaller = new Mat();
-        int height = Math.max(1, gray.rows() * WORKING_WIDTH / gray.cols());
-        resize(gray, smaller, new Size(WORKING_WIDTH, height), 0, 0, INTER_AREA);
-        return smaller;
+        double scale = Math.min(MAX_ENLARGEMENT, (double) WORKING_WIDTH / gray.cols());
+        Mat scaled = new Mat();
+        resize(gray, scaled, new Size(), scale, scale, scale < 1 ? INTER_AREA : INTER_CUBIC);
+        return scaled;
     }
 
     /** Boxes around shapes with the proportions of a character, without the holes inside characters. */
@@ -115,22 +127,22 @@ final class PlateFinder {
     }
 
     /** Cuts the row out, turned level and scaled to a fixed height. */
-    private static Mat straighten(Mat gray, Row row) {
-        double scale = LINE_HEIGHT * 0.65 / row.height();
+    private static Mat straighten(Mat gray, Row row, int lineHeight) {
+        double scale = lineHeight * 0.65 / row.height();
         double angle = Math.toDegrees(Math.atan(row.slope()));
         int columns = (int) Math.round((row.length() + row.height()) * scale);
         Mat turn = getRotationMatrix2D(new Point2f((float) row.centerX(), (float) row.centerY()), angle, scale);
         try (DoubleIndexer shift = turn.createIndexer()) {
             shift.put(0, 2, shift.get(0, 2) + columns / 2.0 - row.centerX());
-            shift.put(1, 2, shift.get(1, 2) + LINE_HEIGHT / 2.0 - row.centerY());
+            shift.put(1, 2, shift.get(1, 2) + lineHeight / 2.0 - row.centerY());
         }
         Mat line = new Mat();
-        warpAffine(gray, line, turn, new Size(columns, LINE_HEIGHT), INTER_CUBIC, BORDER_CONSTANT, new Scalar(255));
+        warpAffine(gray, line, turn, new Size(columns, lineHeight), INTER_CUBIC, BORDER_CONSTANT, new Scalar(255));
         return line;
     }
 
     /** Paints everything except the characters white: the frame, the blue strip, screws and shadows. */
-    private static Mat onlyCharacters(Mat gray, Row row) {
+    private static Mat onlyCharacters(Mat gray, Row row, boolean sharp) {
         Mat clean = new Mat(gray.rows(), gray.cols(), CV_8UC1, new Scalar(255));
         for (Box character : row.boxes()) {
             int margin = Math.max(1, row.height() / 20);
@@ -140,7 +152,12 @@ final class PlateFinder {
                     Math.min(gray.cols(), character.right() + margin) - left,
                     Math.min(gray.rows(), character.y + character.height + margin) - top);
             Mat pixels = new Mat();
-            normalize(new Mat(gray, area), pixels, 0, 255, NORM_MINMAX, -1, null);
+            new Mat(gray, area).copyTo(pixels);
+            if (sharp) {
+                // Everything lighter than the ink becomes equally white.
+                threshold(pixels, pixels, 0, 255, THRESH_TRUNC | THRESH_OTSU);
+            }
+            normalize(pixels, pixels, 0, 255, NORM_MINMAX, -1, null);
             pixels.copyTo(new Mat(clean, area));
         }
         return clean;
