@@ -33,6 +33,15 @@ import org.springframework.security.web.SecurityFilterChain;
 @EnableConfigurationProperties(SecurityProperties.class)
 class SecurityConfig {
 
+    /** The pages themselves hold no data. They ask the API for it, with the visitor's token. */
+    private static final String[] PAGES = {
+            "/", "/index.html", "/favicon.ico", "/brand/**", "/site/**", "/console/**", "/app/**"};
+
+    /** Pages use only our own files, so injected text cannot run as a script or send data elsewhere. */
+    private static final String OWN_FILES_ONLY = "default-src 'self'; img-src 'self' data: blob:; "
+            + "style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'self'; "
+            + "frame-ancestors 'none'";
+
     @Bean
     SecurityFilterChain api(HttpSecurity http) {
         return http
@@ -42,8 +51,11 @@ class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers("/api/public/**").permitAll()
+                        .requestMatchers(PAGES).permitAll()
                         .requestMatchers("/api/me/**").authenticated()
                         .anyRequest().hasRole("OPERATOR"))
+                .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(OWN_FILES_ONLY)))
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(roleFromToken())))
                 .build();
     }
