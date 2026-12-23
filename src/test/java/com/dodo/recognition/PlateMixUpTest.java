@@ -140,7 +140,7 @@ class PlateMixUpTest extends ParkingFixture {
     }
 
     private Optional<ExitResult> leave(PlateNumber read, Instant now) {
-        return exitGate.leave(lot.id(), read, now);
+        return exitGate.leave(lot.id(), read, null, now);
     }
 
     private Money charged(ParkingSession session) {
