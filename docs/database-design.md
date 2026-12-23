@@ -24,6 +24,8 @@ erDiagram
     USER_ACCOUNT ||--o{ RESERVATION : makes
     PARKING_SPOT ||--o{ RESERVATION : reserved_for
     PARKING_SESSION o|--o{ RECOGNITION_EVENT : records
+    PARKING_LOT ||--o{ CAMERA : has
+    PARKING_LOT o|--o{ RECOGNITION_EVENT : at
     PAYMENT o|--o{ PAYMENT : corrects
     PARKING_SESSION ||--o{ EXIT_CORRECTION : charged_by_mistake
     PARKING_SESSION ||--o{ EXIT_CORRECTION : actually_left
@@ -116,12 +118,23 @@ erDiagram
         timestamptz end_time
         string status
     }
+    CAMERA {
+        uuid id PK
+        uuid lot_id FK
+        string name
+        string direction
+        string source_kind
+        string source_address
+        boolean switched_on
+    }
     RECOGNITION_EVENT {
         uuid id PK
+        uuid lot_id FK
         uuid session_id FK
         string plate_read
         string plate_matched
         string match_type
+        int confidence
         timestamptz captured_at
     }
     EXIT_CORRECTION {
@@ -159,7 +172,8 @@ erDiagram
 | `user_account` | `id` (PK), `name`, `email`, `role`, `password_hash` (nullable). Регистриран потребител и неговата роля. Имейлът се пази с малки букви. Без парола потребителят не може да влиза в системата. |
 | `subscription` | `id` (PK), `user_id` (FK → `user_account.id`), `lot_id` (FK → `parking_lot.id`), `start_date`, `end_date`. Месечен абонамент за клиент и паркинг. `end_date` е първият ден, който вече не е покрит. |
 | `reservation` | `id` (PK), `user_id` (FK → `user_account.id`), `spot_id` (FK → `parking_spot.id`), `kind`, `billing` (nullable, само за постоянна), `start_time`, `end_time` (nullable за постоянна резервация), `status`. Временна или постоянна резервация. |
-| `recognition_event` | `id` (PK), `session_id` (nullable FK → `parking_session.id`), `plate_read`, `plate_matched` (nullable), `match_type`, `captured_at`. Прочетеният номер, номерът, с който е съпоставен, и начинът на съпоставяне. Увереността на разпознаването ще се добави заедно с камерата. |
+| `camera` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `name`, `direction`, `source_kind`, `source_address`, `switched_on`. Камера на вход или изход. Източникът може да се сменя, докато системата работи. Името е уникално в паркинга. |
+| `recognition_event` | `id` (PK), `lot_id` (nullable FK → `parking_lot.id`), `session_id` (nullable FK → `parking_session.id`), `plate_read`, `plate_matched` (nullable), `match_type`, `confidence` (nullable), `captured_at`. Номерът, прочетен на изхода, номерът, с който е съпоставен, и начинът на съпоставяне. `confidence` е увереността на камерата от 0 до 100 и липсва, когато номерът е въведен от човек. |
 | `debt` | `id` (PK), `plate_number`, `amount`, `correction_id` (nullable FK → `exit_correction.id`), `collected_by_payment_id` (nullable FK → `payment.id`). Недоплатена сума. Дължи се, докато не бъде събрана с плащане при следващо посещение. |
 | `exit_correction` | `id` (PK), `charged_session_id` (FK → `parking_session.id`), `actual_session_id` (FK → `parking_session.id`), `refund_payment_id` (nullable FK → `payment.id`), `status`, `detected_at`, `resolved_at` (nullable). Случай, в който при изход е таксувана сесията на друг автомобил. |
 
@@ -232,7 +246,7 @@ erDiagram
 
 ### Абонаменти и титуляри
 
-- В първата версия има само месечни абонаменти. Зареждането на електромобили и вторият видео източник остават за по-късно.
+- В първата версия има само месечни абонаменти. Зареждането на електромобили остава за по-късно.
 - Постоянната резервация е безплатна за ръководители (`FREE`) или изисква активен абонамент (`SUBSCRIPTION`).
 - Потребител може да регистрира няколко автомобила, но само един от тях едновременно е покрит. Останалите плащат нормална тарифа.
 
@@ -249,6 +263,8 @@ erDiagram
 | `reservation.status` | `ACTIVE`, `USED`, `CANCELLED`, `EXPIRED` |
 | `payment.kind` | `CHARGE`, `REFUND` |
 | `payment.status` | `PENDING`, `SUCCEEDED`, `FAILED` |
+| `camera.direction` | `ENTRY`, `EXIT` |
+| `camera.source_kind` | `WEBCAM`, `STREAM`, `FILE`, `YOUTUBE` |
 | `recognition_event.match_type` | `EXACT`, `CLOSEST`, `NONE` |
 | `exit_correction.status` | `OPEN`, `RESOLVED` |
 | `user_account.role` | `DRIVER`, `OPERATOR`, `ADMIN` |
