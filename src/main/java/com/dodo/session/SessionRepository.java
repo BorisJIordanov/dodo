@@ -8,6 +8,7 @@ import jakarta.persistence.LockModeType;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +29,13 @@ public interface SessionRepository extends JpaRepository<ParkingSession, UUID> {
             where s.spot.zone.lot = :lot and s.status <> SessionStatus.CLOSED
             """)
     List<ParkingSession> findOpen(ParkingLot lot);
+
+    /** Exits after which an operator still has to look whether the spot is empty. */
+    @Query("select s from ParkingSession s where s.spot.zone.lot = :lot and s.spotCheckPending order by s.exitTime")
+    List<ParkingSession> findSpotChecks(ParkingLot lot);
+
+    @Query("select s from ParkingSession s where s.vehicle.plate = :plate order by s.entryTime desc")
+    List<ParkingSession> findLatest(PlateNumber plate, Limit limit);
 
     @Query("""
             select count(s) > 0 from ParkingSession s
