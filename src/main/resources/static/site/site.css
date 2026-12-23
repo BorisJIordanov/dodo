@@ -1,0 +1,106 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--concrete); color: var(--asphalt); font: 400 1.125rem/1.5 var(--text); }
+h1, h2, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+:focus-visible { outline: 3px solid var(--beak); outline-offset: 3px; }
+
+h1, h2 { font-family: var(--display); font-weight: 900; line-height: .88; text-wrap: balance; }
+h2 { font-size: clamp(2.75rem, 6vw, 4.75rem); }
+
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 9; padding: .5rem 1rem; background: var(--paint); }
+
+.field, .places, .trouble { --edge: clamp(1.25rem, 5vw, 5rem); }
+
+/* The blue field: a parking sign as wide as the window. */
+.field { background: var(--sign); color: var(--paint); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.25rem var(--edge); }
+.mark { display: inline-flex; align-items: center; gap: .6rem; color: inherit; font: 900 2.1rem/1 var(--display); text-decoration: none; }
+.top .mark img { border-radius: 10px; box-shadow: 0 0 0 2px var(--paint); }
+nav { display: flex; align-items: center; gap: clamp(1rem, 2.5vw, 2.25rem); }
+nav a { color: inherit; font-weight: 600; text-decoration: none; }
+nav a:hover { text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 2px; }
+nav .staff { padding: .5rem .9rem; border: 2px solid var(--paint); border-radius: 8px; }
+nav .staff:hover { background: var(--paint); color: var(--sign); text-decoration: none; }
+
+.hero { display: grid; grid-template-columns: auto minmax(18rem, 30rem); justify-content: space-between; align-items: end; gap: 2rem 4rem; padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) clamp(2rem, 4vw, 3.5rem); }
+h1 { white-space: nowrap; font-size: min(12.5vw, 14rem); line-height: .9; letter-spacing: -.01em; margin-left: -.03em; }
+.hero-side { display: grid; gap: 1.5rem; padding-bottom: .5rem; font-size: 1.25rem; }
+.actions { display: flex; flex-wrap: wrap; gap: .75rem; }
+
+.button { display: inline-block; padding: .7rem 1.2rem; border: 2px solid transparent; border-radius: 8px; font: 700 1.125rem/1.2 var(--text); text-decoration: none; cursor: pointer; }
+.button.beak { background: var(--beak); color: var(--asphalt); }
+.button.beak:hover { background: #ffc642; }
+.button.ghost { border-color: var(--paint); background: transparent; color: var(--paint); }
+.button.ghost:hover { background: var(--paint); color: var(--sign); }
+.button.paint { background: var(--paint); color: var(--sign); }
+.button.sign { background: var(--sign); color: var(--paint); }
+.button.paint:hover, .button.sign:hover { box-shadow: 0 0 0 3px var(--beak); }
+
+/* The parking lot from above. scene.js draws it to fit. */
+#scene { height: clamp(230px, 27vw, 390px); background: var(--asphalt); }
+#scene svg { display: block; width: 100%; height: 100%; }
+#scene text { font-family: var(--display); font-weight: 700; }
+figcaption { background: var(--asphalt); color: var(--paint); }
+figcaption ol { display: grid; grid-template-columns: repeat(4, 1fr); }
+figcaption li { padding: 1.1rem 1.5rem 1.6rem; border-top: 6px solid #434a55; transition: border-color .3s; }
+figcaption li:first-child { padding-left: var(--edge); }
+figcaption li:last-child { padding-right: var(--edge); }
+figcaption li.now { border-color: var(--beak); }
+
+.section-head { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); gap: 1rem 4rem; align-items: end; margin-bottom: 2.5rem; }
+.places { padding: clamp(3.5rem, 8vw, 7rem) var(--edge); }
+
+/* Each lot looks like the guidance board at its entrance. */
+.lots { display: grid; gap: 1rem; }
+.lots li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 1rem 2.5rem; padding: 1.25rem 1.25rem 1.25rem 1.75rem; border-radius: 14px; background: var(--paint); }
+.lots h3 { margin: 0; font: 800 clamp(1.9rem, 3.5vw, 2.75rem)/1 var(--display); }
+.lots .address { color: var(--asphalt-soft); }
+.lots .price { text-align: right; }
+.lots .price strong { display: block; font: 800 1.9rem/1 var(--display); }
+.lots .price small { display: block; color: var(--asphalt-soft); font-size: .95rem; }
+.board { display: grid; grid-auto-flow: column; gap: 1.75rem; padding: .8rem 1.4rem .7rem; border-radius: 8px; background: var(--asphalt); color: var(--paint); }
+.board div { min-width: 4.5rem; }
+.board b { display: block; font: 800 clamp(3rem, 6vw, 4.5rem)/.85 var(--display); font-variant-numeric: tabular-nums; color: #59e0a8; }
+.board .full b { color: #ff8d7f; }
+.board span { font-size: .95rem; }
+.lots .empty { display: block; padding: 2rem 1.75rem; }
+
+.trouble { padding: clamp(3.5rem, 8vw, 7rem) var(--edge); background: var(--paint); }
+.trouble dl > div { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(16rem, 1fr); gap: .5rem 4rem; padding: 1.5rem 0; border-top: 3px solid var(--asphalt); }
+.trouble dt { font: 800 clamp(1.8rem, 3.2vw, 2.6rem)/1 var(--display); }
+
+.sides { display: grid; grid-template-columns: 1fr 1fr; }
+.sides article { display: grid; gap: 1.25rem; align-content: start; justify-items: start; padding: clamp(3rem, 7vw, 6rem) clamp(1.25rem, 5vw, 5rem); }
+.sides p { max-width: 30rem; }
+.sides .button { margin-top: .75rem; }
+.drivers { background: var(--sign); color: var(--paint); }
+.operators { background: var(--beak); }
+
+footer { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.5rem; padding: 2rem clamp(1.25rem, 5vw, 5rem) 6rem; background: var(--asphalt); color: var(--paint); }
+footer .mark { font-size: 1.6rem; }
+
+@media (max-width: 1000px) {
+  .wide-only { display: none; }
+  .hero, .section-head, .trouble dl > div { grid-template-columns: minmax(0, 1fr); }
+  .field, .places, .trouble { --edge: 1.25rem; }
+  h1 { font-size: 18.4vw; }
+  figcaption ol { grid-template-columns: 1fr 1fr; }
+  figcaption li, figcaption li:first-child, figcaption li:last-child { padding: .9rem 1.25rem 1.2rem; }
+  .lots li { grid-template-columns: minmax(0, 1fr) auto; padding: 1.25rem; }
+  .board { grid-column: 1 / -1; justify-content: start; }
+  .sides { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  body { font-size: 1.0625rem; }
+  .top { gap: .5rem; }
+  .top nav { gap: .9rem; font-size: .95rem; }
+  nav .staff { padding: .4rem .6rem; }
+  .top .mark { font-size: 1.7rem; }
+  .top .mark img { width: 32px; height: 32px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  * { transition: none !important; }
+}

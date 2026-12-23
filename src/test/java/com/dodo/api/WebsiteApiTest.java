@@ -56,6 +56,7 @@ class WebsiteApiTest extends ApiTest {
         MvcTestResult logo = get(null, "/brand/logo.svg");
         assertThat(logo).hasStatus(200);
         assertThat(logo.getResponse().getHeader("Content-Security-Policy")).startsWith("default-src 'self'");
+        assertThat(get(null, "/")).hasStatus(200);
         assertThat(get(null, "/anything-else")).hasStatus(401);
     }
 
