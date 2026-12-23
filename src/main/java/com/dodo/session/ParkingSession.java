@@ -151,6 +151,14 @@ public class ParkingSession extends PersistentEntity {
         };
     }
 
+    public SessionPricing pricing() {
+        return pricing;
+    }
+
+    public boolean isSpotCheckPending() {
+        return spotCheckPending;
+    }
+
     public Instant entryTime() {
         return entryTime;
     }
