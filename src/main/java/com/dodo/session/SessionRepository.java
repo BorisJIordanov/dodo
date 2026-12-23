@@ -1,0 +1,39 @@
+package com.dodo.session;
+
+import com.dodo.lot.ParkingLot;
+import com.dodo.vehicle.PlateNumber;
+import com.dodo.vehicle.UserAccount;
+import jakarta.persistence.LockModeType;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Query;
+
+public interface SessionRepository extends JpaRepository<ParkingSession, UUID> {
+
+    /** Makes other transactions that lock the same session wait until this one ends. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select s from ParkingSession s where s.id = :id")
+    Optional<ParkingSession> lock(UUID id);
+
+    @Query("""
+            select s from ParkingSession s join fetch s.vehicle
+            where s.spot.zone.lot = :lot and s.status <> SessionStatus.CLOSED
+            """)
+    List<ParkingSession> findOpen(ParkingLot lot);
+
+    @Query("""
+            select count(s) > 0 from ParkingSession s
+            where s.vehicle.plate = :plate and s.status <> SessionStatus.CLOSED
+            """)
+    boolean isInside(PlateNumber plate);
+
+    @Query("""
+            select count(s) > 0 from ParkingSession s
+            where s.vehicle.owner = :owner and s.spot.zone.lot = :lot
+              and s.status <> SessionStatus.CLOSED and s.pricing = SessionPricing.COVERED
+            """)
+    boolean hasCoveredCarInside(UserAccount owner, ParkingLot lot);
+}
