@@ -1,5 +1,6 @@
 package com.dodo.payment;
 
+import com.dodo.common.InvalidInputException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.tariff.Money;
 import com.dodo.vehicle.PlateNumber;
@@ -31,7 +32,7 @@ public class Debt extends PersistentEntity {
     /** @param correction the mix-up that caused the debt, or null if it has another reason */
     public Debt(PlateNumber plate, Money amount, ExitCorrection correction) {
         if (!amount.isPositive()) {
-            throw new IllegalArgumentException("Debt must be above zero");
+            throw new InvalidInputException("Debt must be above zero");
         }
         this.plate = Objects.requireNonNull(plate, "plate");
         this.amount = amount;

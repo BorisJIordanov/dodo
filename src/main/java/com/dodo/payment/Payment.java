@@ -1,5 +1,7 @@
 package com.dodo.payment;
 
+import com.dodo.common.ConflictException;
+import com.dodo.common.InvalidInputException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.session.ParkingSession;
 import com.dodo.tariff.Money;
@@ -39,7 +41,7 @@ public class Payment extends PersistentEntity {
 
     private Payment(PaymentKind kind, ParkingSession session, Money amount, Payment refunded, Instant createdAt) {
         if (!amount.isPositive()) {
-            throw new IllegalArgumentException("Payment must be above zero");
+            throw new InvalidInputException("Payment must be above zero");
         }
         this.kind = kind;
         this.session = Objects.requireNonNull(session, "session");
@@ -54,10 +56,10 @@ public class Payment extends PersistentEntity {
 
     static Payment refundOf(Payment charge, Money amount, Instant now) {
         if (charge.kind() != PaymentKind.CHARGE || charge.status() != PaymentStatus.SUCCEEDED) {
-            throw new IllegalStateException("Only a successful charge can be refunded");
+            throw new ConflictException("Only a successful charge can be refunded");
         }
         if (amount.compareTo(charge.amount()) > 0) {
-            throw new IllegalArgumentException("Refund is larger than the charge");
+            throw new InvalidInputException("Refund is larger than the charge");
         }
         return new Payment(PaymentKind.REFUND, charge.session(), amount, charge, now);
     }
@@ -81,7 +83,7 @@ public class Payment extends PersistentEntity {
 
     private void requirePending() {
         if (status != PaymentStatus.PENDING) {
-            throw new IllegalStateException("Payment is already " + status);
+            throw new ConflictException("Payment is already " + status);
         }
     }
 

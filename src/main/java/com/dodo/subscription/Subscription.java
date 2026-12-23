@@ -1,5 +1,6 @@
 package com.dodo.subscription;
 
+import com.dodo.common.InvalidInputException;
 import com.dodo.common.PersistentEntity;
 import com.dodo.lot.ParkingLot;
 import com.dodo.vehicle.UserAccount;
@@ -38,7 +39,7 @@ public class Subscription extends PersistentEntity {
 
     public static Subscription monthly(UserAccount user, ParkingLot lot, LocalDate start, int months) {
         if (months < 1) {
-            throw new IllegalArgumentException("Subscription needs at least one month");
+            throw new InvalidInputException("Subscription needs at least one month");
         }
         return new Subscription(user, lot, start, start.plusMonths(months));
     }

@@ -1,5 +1,6 @@
 package com.dodo.tariff;
 
+import com.dodo.common.InvalidInputException;
 import java.time.Duration;
 
 /** Works out the price of a stay. New pricing models are new implementations. */
@@ -10,7 +11,7 @@ public interface Tariff {
     /** Number of units the stay covers, counting a started unit as a whole one. At least one. */
     static long startedUnits(Duration parked, Duration unit) {
         if (parked.isNegative()) {
-            throw new IllegalArgumentException("Stay cannot be negative");
+            throw new InvalidInputException("Stay cannot be negative");
         }
         long whole = parked.dividedBy(unit);
         boolean exact = unit.multipliedBy(whole).equals(parked);
@@ -19,7 +20,7 @@ public interface Tariff {
 
     static Money requireNotNegative(Money rate) {
         if (rate.isNegative()) {
-            throw new IllegalArgumentException("Rate cannot be negative");
+            throw new InvalidInputException("Rate cannot be negative");
         }
         return rate;
     }

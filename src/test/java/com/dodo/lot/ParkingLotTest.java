@@ -3,6 +3,7 @@ package com.dodo.lot;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import com.dodo.common.ConflictException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -16,8 +17,8 @@ class ParkingLotTest {
     void rejectsDuplicateZoneNamesAndSpotCodes() {
         Zone zone = lot.addZone("A");
         zone.addSpot("1", SpotType.STANDARD);
-        assertThrows(IllegalArgumentException.class, () -> lot.addZone("A"));
-        assertThrows(IllegalArgumentException.class, () -> zone.addSpot("1", SpotType.EV));
+        assertThrows(ConflictException.class, () -> lot.addZone("A"));
+        assertThrows(ConflictException.class, () -> zone.addSpot("1", SpotType.EV));
     }
 
     @Test

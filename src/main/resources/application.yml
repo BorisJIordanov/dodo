@@ -12,3 +12,12 @@ spring:
     open-in-view: false
     properties:
       hibernate.jdbc.time_zone: UTC
+
+dodo:
+  security:
+    # Signs the sign-in tokens. At least 32 bytes, different for every installation.
+    jwt-secret: ${JWT_SECRET:}
+    token-lifetime: 8h
+    # The first administrator, created only while the installation has none.
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}

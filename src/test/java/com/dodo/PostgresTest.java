@@ -11,7 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /** Runs against a real PostgreSQL in a container, shared by all tests. Every test starts empty. */
-@SpringBootTest
+@SpringBootTest(properties = "dodo.security.jwt-secret=only-for-tests-only-for-tests-only-for-tests")
 @Import({FakeGateway.class, CountingBarrier.class})
 public abstract class PostgresTest {
 
