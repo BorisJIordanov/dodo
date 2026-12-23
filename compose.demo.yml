@@ -1,0 +1,46 @@
+# dodo with sample data, for trying it out on one computer. start-dodo.cmd runs this.
+# The passwords here are public, so it answers only to the computer it runs on.
+name: dodo-demo
+
+services:
+  app:
+    build: .
+    platform: linux/amd64
+    # A new signing key at every start, so a restart signs everybody out.
+    command: sh -c 'JWT_SECRET=$$(head -c 48 /dev/urandom | base64 -w0) exec java -jar /dodo.jar'
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      DB_URL: jdbc:postgresql://db:5432/dodo
+      DB_PASSWORD: dodo-parking
+      ADMIN_EMAIL: admin@dodo.example
+      ADMIN_PASSWORD: dodo-parking
+      DEMO_PASSWORD: dodo-parking
+      # Optional. Put ANTHROPIC_API_KEY=... in a file called .env in this folder.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      # A video in this folder is /videos/<name> for a camera.
+      - ./videos:/videos:ro
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: curl -fsS -o /dev/null http://localhost:8080/api/public/lots
+      interval: 5s
+      retries: 40
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dodo
+      POSTGRES_USER: dodo
+      POSTGRES_PASSWORD: dodo-parking
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U dodo
+      interval: 2s
+      retries: 60
+
+volumes:
+  data:

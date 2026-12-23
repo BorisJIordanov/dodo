@@ -9,3 +9,7 @@
 
 # Maven build output
 target/
+
+# The key and the videos of this computer
+.env
+/videos/
