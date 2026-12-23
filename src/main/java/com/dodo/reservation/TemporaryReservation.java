@@ -31,6 +31,11 @@ public class TemporaryReservation extends Reservation {
                 && now.isBefore(holdEnds());
     }
 
+    /** Whether the holder may still come. */
+    public boolean isUpcoming(Instant now) {
+        return status() == ReservationStatus.ACTIVE && now.isBefore(holdEnds());
+    }
+
     /** Marks the reservation as used when its holder arrives. */
     public void use(Instant now) {
         if (!holdsAt(now)) {
