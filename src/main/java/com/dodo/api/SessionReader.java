@@ -44,6 +44,10 @@ class SessionReader {
         return sessions.findLatest(plate, LATEST).stream().map(SessionView::of).toList();
     }
 
+    public List<SessionView> latestOf(UUID userId) {
+        return sessions.findLatestOf(userId, LATEST).stream().map(SessionView::of).toList();
+    }
+
     private ParkingLot findLot(UUID lotId) {
         return lots.findById(lotId).orElseThrow(() -> new NotFoundException("Parking lot", lotId));
     }
