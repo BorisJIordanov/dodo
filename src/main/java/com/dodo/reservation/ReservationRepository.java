@@ -9,6 +9,16 @@ import org.springframework.data.jpa.repository.Query;
 public interface ReservationRepository extends JpaRepository<Reservation, UUID> {
 
     @Query("""
+            select r from Reservation r
+            where r.spot.zone.lot.id = :lotId and r.status = ReservationStatus.ACTIVE
+            order by r.start
+            """)
+    List<Reservation> findActive(UUID lotId);
+
+    @Query("select r from Reservation r where r.holder.id = :userId order by r.start desc")
+    List<Reservation> findOf(UUID userId);
+
+    @Query("""
             select r from Reservation r join fetch r.spot
             where r.spot.zone.lot.id = :lotId and r.status = ReservationStatus.ACTIVE and r.start <= :moment
             order by r.start

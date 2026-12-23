@@ -37,6 +37,9 @@ public interface SessionRepository extends JpaRepository<ParkingSession, UUID> {
     @Query("select s from ParkingSession s where s.vehicle.plate = :plate order by s.entryTime desc")
     List<ParkingSession> findLatest(PlateNumber plate, Limit limit);
 
+    @Query("select s from ParkingSession s where s.vehicle.owner.id = :userId order by s.entryTime desc")
+    List<ParkingSession> findLatestOf(UUID userId, Limit limit);
+
     @Query("""
             select count(s) > 0 from ParkingSession s
             where s.vehicle.plate = :plate and s.status <> SessionStatus.CLOSED
