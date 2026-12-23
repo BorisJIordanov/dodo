@@ -68,9 +68,14 @@ public class ParkingSession extends PersistentEntity {
     /** Works out the price. May be repeated after a declined payment. */
     public Money requestExit(Instant now) {
         requireStillInside();
-        amountDue = tariff().calculate(Duration.between(entryTime, now));
+        amountDue = costAt(now);
         status = SessionStatus.AWAITING_PAYMENT;
         return amountDue;
+    }
+
+    /** What the stay would cost if the car left at this moment, without debts from earlier stays. */
+    public Money costAt(Instant now) {
+        return tariff().calculate(Duration.between(entryTime, now));
     }
 
     public void markPaid() {
