@@ -122,13 +122,13 @@
 \midrule
 \endhead
 Влизане на МПС & Модулът за разпознаване отчита номера $\rightarrow$ системата търси свободно място $\rightarrow$ заделя място $\rightarrow$ отваря бариера $\rightarrow$ стартира сесия \\
-Излизане на МПС & Разпознаване на номера при изход $\rightarrow$ сесията се затваря $\rightarrow$ изчислява се тарифа $\rightarrow$ плащане $\rightarrow$ отваря се бариерата \\
+Излизане на МПС & Разпознаване на номера при изход $\rightarrow$ изчислява се сумата $\rightarrow$ плащане $\rightarrow$ отваря се бариерата $\rightarrow$ сесията се затваря и мястото се освобождава \\
 Управление на места & Всяко паркомясто има състояние: свободно, заето, резервирано, извън експлоатация \\
-Тарифен модул & Конфигурируеми тарифи: почасова, дневна, абонаментна \\
+Тарифен модул & Конфигурируеми тарифи: почасова, дневна, абонаментна; всяка промяна на цена има начална дата \\
 Табло в реално време & Визуализация на заетостта по зони и обекти, за оператори и администратори \\
 Репортинг & Статистика за заетост, приходи, пикови часове -- за вземане на бизнес решения \\
-Абонаменти & Регистрирани потребители с месечен/годишен абонамент, автоматично прилагана тарифа \\
-Резервации & Предварително запазване на място за определен период \\
+Абонаменти & Регистрирани потребители с месечен абонамент, автоматично прилагана тарифа \\
+Резервации & Временни (за клиенти, за определен период) и постоянни (за ръководители и титуляри на места) \\
 Роли и достъп & Шофьор (преглед), Оператор (управление на сесии), Администратор (управление на тарифи и настройки) \\
 \bottomrule
 \end{longtable}
@@ -173,7 +173,7 @@ Build система & Maven или Gradle & \\
 \end{center}
 
 \subsection{Основни доменни класове}
-\texttt{ParkingLot}, \texttt{Zone}, \texttt{ParkingSpot} (машина на състоянията), \texttt{Vehicle}, \texttt{ParkingSession}, \texttt{PlateRecognizer} (интерфейс), \texttt{BarrierController} (интерфейс), \texttt{Tariff} (интерфейс -- Strategy), \texttt{Payment}, \texttt{Subscription}, \texttt{Reservation}, \texttt{User}.
+\texttt{ParkingLot}, \texttt{Zone}, \texttt{ParkingSpot} (машина на състоянията), \texttt{Vehicle}, \texttt{ParkingSession}, \texttt{PlateRecognizer} (интерфейс), \texttt{BarrierController} (интерфейс), \texttt{Tariff} (интерфейс -- Strategy), \texttt{Payment}, \texttt{Subscription}, \texttt{Reservation} (абстрактен клас с наследници \texttt{TemporaryReservation} и \texttt{PermanentReservation}), \texttt{User}.
 
 \subsection{Модел на разгръщане}
 Основната разработка и демонстрационната инстанция се поддържат на собствена инфраструктура, а всеки клиент получава изолирана инстанция в облака -- виж Глава 3 за детайли.
@@ -242,7 +242,7 @@ Build система & Maven или Gradle & \\
 \def\dx{2.6cm}
 \foreach \name/\i in {Входен модул/0, Система/1, База данни/2, Бариера/3, Платежен модул/4} {
   \node[actor] (a\i) at (\i*\dx, 0) {\name};
-  \draw[lifeline] (a\i.south) -- ++(0,-9.2cm);
+  \draw[lifeline] (a\i.south) -- ++(0,-11.3cm);
 }
 
 \draw[msg] (a0.south |- 0,-0.8cm) -- node[above, font=\scriptsize] {plateRead(номер)} (a1.south |- 0,-0.8cm);
@@ -254,9 +254,12 @@ Build система & Maven или Gradle & \\
 \node[font=\scriptsize\itshape] at (2*\dx, -5cm) {-- превозното средство паркира --};
 
 \draw[msg] (a0.south |- 0,-6cm) -- node[above, font=\scriptsize] {plateRead(номер) -- изход} (a1.south |- 0,-6cm);
-\draw[msg] (a1.south |- 0,-6.8cm) -- node[above, font=\scriptsize] {closeSession() + calculateTariff()} (a2.south |- 0,-6.8cm);
+\draw[msg] (a1.south |- 0,-6.8cm) -- node[above, font=\scriptsize] {calculateAmount()} (a2.south |- 0,-6.8cm);
 \draw[msg] (a1.south |- 0,-7.6cm) -- node[above, font=\scriptsize] {charge()} (a4.south |- 0,-7.6cm);
-\draw[msg] (a1.south |- 0,-8.4cm) -- node[above, font=\scriptsize] {openBarrier()} (a3.south |- 0,-8.4cm);
+\draw[msg] (a4.south |- 0,-8.4cm) -- node[above, font=\scriptsize] {paid} (a1.south |- 0,-8.4cm);
+\draw[msg] (a1.south |- 0,-9.2cm) -- node[above, font=\scriptsize] {markPaid()} (a2.south |- 0,-9.2cm);
+\draw[msg] (a1.south |- 0,-10cm) -- node[above, font=\scriptsize] {openBarrier()} (a3.south |- 0,-10cm);
+\draw[msg] (a1.south |- 0,-10.8cm) -- node[above, font=\scriptsize] {closeSession()} (a2.south |- 0,-10.8cm);
 \end{tikzpicture}
 \end{center}
 
@@ -275,12 +278,22 @@ Build система & Maven или Gradle & \\
 \node[ent, right=1.5cm of session] (payment) {payment};
 \node[ent, below=1.3cm of lot] (user) {user\_account};
 \node[ent, below=1.3cm of user] (sub) {subscription};
+\node[ent, below=1.3cm of tariff] (version) {tariff\_version};
+\node[ent, right=1.5cm of spot] (reservation) {reservation};
+\node[ent, right=1.5cm of tariff] (recognition) {recognition\_event};
+\node[ent, right=1.5cm of version] (correction) {exit\_correction};
+\node[ent, below=1.3cm of correction] (debt) {debt};
 
 \draw[rel] (zone) -- (lot);
 \draw[rel] (spot) -- (zone);
 \draw[rel] (session) -- (spot);
 \draw[rel] (session) -- (vehicle);
-\draw[rel] (session) -- (tariff);
+\draw[rel] (session.south west) to[bend right=50] (version.north west);
+\draw[rel] (version) -- (tariff);
+\draw[rel] (reservation) -- (spot);
+\draw[rel] (recognition) -- (session);
+\draw[rel] (debt) -- (correction);
+\draw[rel] (correction.north west) -- (session.south east);
 \draw[rel] (payment) -- (session);
 \draw[rel] (sub) -- (user);
 \draw[rel] (sub) -- (tariff);
@@ -303,14 +316,14 @@ dodo/
 
 \section{План за следващите стъпки}
 \begin{enumerate}[leftmargin=1.5cm]
-  \item Доменен модел и логика в паметта, с unit тестове (без база данни)
+  \item Доменен модел (включително резервации и месечни абонаменти) и логика в паметта, с unit тестове (без база данни)
   \item Свързване с PostgreSQL чрез Spring Data JPA
   \item REST API за влизане/излизане, сесии, тарифи
   \item Интеграция на модула за разпознаване на номер (OpenCV + Tesseract) с уеб камера
   \item Docker Compose за приложение и база данни
   \item Разгръщане на инстанция в облака; проверка на изолацията между клиентски инстанции
   \item Endpoint-и за табло и репортинг
-  \item Разширения: абонаменти, резервации, зареждане на електромобили, алтернативен видео източник
+  \item Разширения: зареждане на електромобили, алтернативен видео източник
 \end{enumerate}
 
 \clearpage
@@ -345,9 +358,11 @@ dodo/
 \section{Доменен модел}
 Проектът се базира на класически обектно-ориентиран модел, в който всеки домейн обект носи собствено поведение, а не е чиста структура от данни. Основните класове са представени в диаграмата на класовете в резюмето на проекта; тук те се разглеждат по-подробно.
 
-\texttt{ParkingSpot} реализира машина на състоянията (State pattern) със състояния \texttt{FREE}, \texttt{RESERVED}, \texttt{OCCUPIED}, \texttt{OUT\_OF\_SERVICE}. Преходите между състоянията се валидират вътре в класа, което предотвратява невалидни операции (напр. заемане на вече заето място).
+\texttt{ParkingSpot} реализира машина на състоянията (State pattern) със състояния \texttt{FREE}, \texttt{OCCUPIED}, \texttt{OUT\_OF\_SERVICE}. Дали мястото е резервирано, се определя от активната \texttt{Reservation} за него, а не от отделно съхранено състояние. Преходите между състоянията се валидират вътре в класа, което предотвратява невалидни операции (напр. заемане на вече заето място).
 
-\texttt{ParkingSession} капсулира целия жизнен цикъл на едно паркиране -- от влизане до плащане. Той държи референции към \texttt{Vehicle}, \texttt{ParkingSpot} и приложената \texttt{Tariff}, но не знае как точно се изчислява цената -- това е делегирано на стратегията.
+\texttt{ParkingSession} капсулира целия жизнен цикъл на едно паркиране -- от влизане до излизане, през състоянията \texttt{ACTIVE}, \texttt{AWAITING\_PAYMENT}, \texttt{PAID} и \texttt{CLOSED}. При отказано плащане сесията остава отворена и мястото остава заето. Той държи референции към \texttt{Vehicle}, \texttt{ParkingSpot} и приложената \texttt{Tariff}, но не знае как точно се изчислява цената -- това е делегирано на стратегията.
+
+\texttt{Reservation} е абстрактен клас с два наследника. \texttt{TemporaryReservation} е за клиенти: има начало и край, а мястото може да бъде сменено с равностойно. \texttt{PermanentReservation} е за ръководители и титуляри на места: мястото е фиксирано, показва се като заето и не се заделя на други.
 
 \section{Използвани шаблони за проектиране}
 \begin{itemize}[leftmargin=1.5cm]
@@ -361,30 +376,37 @@ dodo/
 
 \section{Принципи на обектно-ориентирания дизайн}
 \begin{itemize}[leftmargin=1.5cm]
-  \item \textbf{Капсулиране} -- вътрешното състояние на \texttt{ParkingSpot} се променя само чрез контролирани методи (\texttt{occupy()}, \texttt{release()}, \texttt{reserve()}), не директно.
+  \item \textbf{Капсулиране} -- вътрешното състояние на \texttt{ParkingSpot} се променя само чрез контролирани методи (\texttt{occupy()}, \texttt{release()}, \texttt{takeOutOfService()}), не директно.
   \item \textbf{Полиморфизъm} -- всички реализации на \texttt{Tariff} се третират еднакво от \texttt{ParkingSession} чрез общия интерфейс.
   \item \textbf{Единствена отговорност (SRP)} -- всеки клас има ясно обособена роля: \texttt{Vehicle} не знае нищо за плащания, \texttt{Payment} не знае нищо за входния модул.
   \item \textbf{Отвореност/затвореност (OCP)} -- нови типове тарифи или източници за разпознаване се добавят чрез нови класове, без промяна на съществуващия код.
 \end{itemize}
 
 \section{Пример -- опростена структура на класа ParkingSpot}
+{\small
 \begin{verbatim}
 public class ParkingSpot {
-    private final String id;
-    private SpotState state;
+    private final UUID id;
     private final SpotType type;
+    private SpotState state = SpotState.FREE;
 
-    public void occupy() {
+    // hold: активната резервация (Reservation реализира SpotHold)
+    public void occupy(Vehicle vehicle, Optional<SpotHold> hold) {
         if (state != SpotState.FREE)
             throw new IllegalStateException("Мястото не е свободно");
+        if (hold.isPresent() && !hold.get().isHeldBy(vehicle))
+            throw new IllegalStateException("Мястото е резервирано");
         this.state = SpotState.OCCUPIED;
     }
 
     public void release() {
+        if (state != SpotState.OCCUPIED)
+            throw new IllegalStateException("Мястото не е заето");
         this.state = SpotState.FREE;
     }
 }
 \end{verbatim}
+}
 
 \clearpage
 
@@ -404,13 +426,16 @@ parking\_lot & id, name, client\_id, address \\
 zone & id, lot\_id (FK), name \\
 parking\_spot & id, zone\_id (FK), code, type [standard/ev], state \\
 vehicle & id, plate\_number (unique), owner\_user\_id (FK, nullable) \\
-parking\_session & id, spot\_id (FK), vehicle\_id (FK), entry\_time, exit\_time, tariff\_id (FK), total\_amount \\
-tariff & id, lot\_id (FK), type, rate, config\_json \\
-payment & id, session\_id (FK), amount, method, paid\_at \\
+parking\_session & id, spot\_id (FK), vehicle\_id (FK), entry\_time, exit\_time, tariff\_version\_id (FK), status, total\_amount \\
+tariff & id, lot\_id (FK), name, type \\
+tariff\_version & id, tariff\_id (FK), valid\_from, rate, config (jsonb) \\
+payment & id, session\_id (FK), corrects\_payment\_id (FK, nullable), kind, status, amount, method, provider\_ref, idempotency\_key, created\_at, paid\_at \\
 user\_account & id, name, email (unique), role, password\_hash \\
 subscription & id, user\_id (FK), lot\_id (FK), tariff\_id (FK), start\_date, end\_date \\
-reservation & id, user\_id (FK), spot\_id (FK), start\_time, end\_time, status \\
-recognition\_event & id, session\_id (FK), plate\_read, confidence, captured\_at \\
+reservation & id, user\_id (FK), spot\_id (FK), kind, billing (nullable), start\_time, end\_time (nullable), status \\
+recognition\_event & id, session\_id (FK, nullable), plate\_read, plate\_matched, match\_type, confidence, captured\_at \\
+exit\_correction & id, charged\_session\_id (FK), actual\_session\_id (FK, nullable), payment\_id (FK, nullable), status, detected\_at, resolved\_at \\
+debt & id, plate\_number, amount, correction\_id (FK), settled\_by\_payment\_id (FK, nullable) \\
 \bottomrule
 \end{longtable}
 
@@ -428,20 +453,29 @@ recognition\_event & id, session\_id (FK), plate\_read, confidence, captured\_at
 Достъпът до базата данни се изолира чрез Spring Data JPA репозитории, които връщат доменни обекти, а не редове от таблици. Това позволява смяна на СУБД или на ORM слоя без промяна на бизнес логиката.
 
 \section{Примерни заявки}
+{\small
 \begin{verbatim}
--- Намиране на свободно място в зона
-SELECT * FROM parking_spot
-WHERE zone_id = ? AND state = 'FREE'
-LIMIT 1 FOR UPDATE SKIP LOCKED;
+-- Намиране на свободно място в зона, без резервираните
+SELECT s.* FROM parking_spot s
+WHERE s.zone_id = ? AND s.state = 'FREE'
+  AND NOT EXISTS (
+    SELECT 1 FROM reservation r
+    WHERE r.spot_id = s.id AND r.status = 'ACTIVE'
+      AND r.start_time <= now() + interval '15 minutes'
+      AND (r.end_time IS NULL OR r.end_time > now()))
+LIMIT 1 FOR UPDATE OF s SKIP LOCKED;
 
 -- Приходи по дни за последния месец
-SELECT date_trunc('day', paid_at) AS day, SUM(amount)
+SELECT date_trunc('day', paid_at) AS day,
+       SUM(CASE WHEN kind = 'REFUND' THEN -amount ELSE amount END)
 FROM payment
-WHERE paid_at >= now() - interval '30 days'
+WHERE status = 'SUCCEEDED'
+  AND paid_at >= now() - interval '30 days'
 GROUP BY day
 ORDER BY day;
 \end{verbatim}
-Клаузата \texttt{FOR UPDATE SKIP LOCKED} е ключова за коректност при едновременен достъп -- предотвратява две паралелни заявки да заделят едно и също място.
+}
+Клаузата \texttt{FOR UPDATE SKIP LOCKED} е ключова за коректност при едновременен достъп -- предотвратява две паралелни заявки да заделят едно и също място, при условие че заделянето и създаването на сесията са в същата транзакция. Бариерата се отваря едва след потвърждаването ѝ.
 
 \clearpage
 
@@ -471,7 +505,7 @@ ORDER BY day;
   \item Отделна база данни на клиент -- без споделени таблици между наематели
   \item Отделна мрежа (Docker network) за всяка клиентска инстанция
   \item Достъп до облачната ВМ само през SSH ключове, без пароли
-  \item Конфигурацията (тарифи, настройки) се зарежда от променливи на средата при стартиране на контейнера
+  \item Техническата конфигурация (връзка към базата, ключове) се зарежда от променливи на средата при стартиране на контейнера; тарифите се управляват в базата данни
 \end{itemize}
 
 \section{Пример -- docker-compose.yml (опростен)}
