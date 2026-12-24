@@ -19,6 +19,7 @@ erDiagram
     TARIFF_VERSION ||--o{ PARKING_SESSION : applies_to
     PARKING_SESSION ||--o{ PAYMENT : has
     USER_ACCOUNT o|--o{ VEHICLE : owns
+    USER_ACCOUNT ||--o{ DEVICE_SIGN_IN : keeps
     USER_ACCOUNT ||--o{ SUBSCRIPTION : has
     PARKING_LOT ||--o{ SUBSCRIPTION : covers
     USER_ACCOUNT ||--o{ RESERVATION : makes
@@ -41,6 +42,12 @@ erDiagram
         string time_zone
         int entrance_row
         int entrance_column
+    }
+    DEVICE_SIGN_IN {
+        uuid id PK
+        uuid user_id FK
+        string token_hash
+        instant expires_at
     }
     ZONE {
         uuid id PK
