@@ -6,20 +6,51 @@ import {
   capitalise, formatDate, formatDay, formatDuration, formatMoney, formatMonth, formatPeriod, formatPlate, formatTime,
   parseDate,
 } from './format.js';
-import { holdOf, isInside, LIMITS, stateOf, upcomingBookings } from './rules.js';
+import { legend, lotMap } from './map.js';
+import { holdOf, isInside, LIMITS, ownSpots, PARKING_TAKES, stateOf, upcomingBookings } from './rules.js';
 
-export function parkingScreen(data) {
+export function parkingScreen(data, { onLot }) {
   const inside = data.sessions.filter(isInside);
   const [booking] = upcomingBookings(data.reservations);
   return [
-    ...(inside.length > 0 ? inside.map(session => parkedCar(session, data.readAt)) : [emptySpot(data.vehicles)]),
+    ...(inside.length > 0 ? inside.map(session => parkedCar(session, data)) : [emptySpot(data.vehicles)]),
     h('section', { class: 'sheet' },
       booking && h('h2', null, 'Следваща резервация'),
       booking ? bookingCard(booking) : bookLink()),
+    inside.length === 0 && data.lots.length > 0 && whereToPark(data, onLot),
   ];
 }
 
-function parkedCar(session, readAt) {
+/** Before the entrance: how full a lot is and which spots are not for everybody. */
+function whereToPark(data, onLot) {
+  const map = data.maps[data.lotId];
+  const own = ownSpots(data, data.lotId);
+  const free = map.spots.filter(spot => spot.state === 'FREE' || own.includes(spot.id)).length;
+  return h('section', { class: 'sheet' },
+    h('h2', null, 'Къде има места'),
+    h('div', { class: 'field' },
+      h('label', { for: 'field-lot' }, 'Паркинг'),
+      h('select', { id: 'field-lot', onchange: event => onLot(event.target.value) },
+        data.lots.map(lot => h('option', { value: lot.id, selected: lot.id === data.lotId }, lot.name)))),
+    h('p', null, own.length > 0 ? 'Вашето място е в жълто и ви чака.'
+      : `Свободни са ${free} от ${map.spots.length} места. На входа ще получите свое място и то ще се покаже тук.`),
+    ...mapWithLegend(map, own));
+}
+
+function mapWithLegend(map, own) {
+  const states = new Set(map.spots.map(spot => (own.includes(spot.id) ? 'MINE' : spot.state)));
+  return [
+    lotMap(map, { mine: own }),
+    legend(states),
+    !map.arranged && h('p', { class: 'quiet' },
+      'Това е схема по зони, а не точен план. Следвайте номера, изписан на мястото.'),
+  ];
+}
+
+/** @param session with a plate, or without one for a visitor who has no account */
+export function parkedCar(session, data) {
+  const map = data.maps[session.lotId];
+  const isArriving = Date.now() - new Date(session.entryTime) < PARKING_TAKES;
   return h('article', { class: 'stay' },
     h('header', { class: 'ground' },
       h('h1', null, session.lot),
@@ -29,7 +60,7 @@ function parkedCar(session, readAt) {
           h('strong', { class: session.spot.length > 3 ? 'long' : null }, session.spot),
           h('span', null, `Зона ${session.zone}`)))),
     h('div', { class: 'sheet' },
-      plate(session.plate),
+      session.plate && plate(session.plate),
       h('dl', { class: 'figures' },
         h('div', null,
           h('dt', null, 'Престой'),
@@ -38,11 +69,15 @@ function parkedCar(session, readAt) {
       h('p', { class: 'quiet' },
         `Влязохте ${formatDay(session.entryTime)} в ${formatTime(session.entryTime)}. `
         + (session.costSoFar === null || session.pricing === 'COVERED'
-          ? '' : `Сумата е към ${formatTime(readAt)}, а окончателната се изчислява на изхода.`)),
+          ? '' : `Сумата е към ${formatTime(data.readAt)}, а окончателната се изчислява на изхода.`)),
       session.pricing === 'PENALTY' && h('p', { class: 'warning' },
         'Това място е запазено за друг шофьор, затова важи повишена цена. Обърнете се към оператора.'),
       session.status === 'AWAITING_PAYMENT' && h('p', { class: 'warning' },
-        'Плащането на изхода не е завършило. Ако бариерата не се вдигне, обърнете се към оператора.')));
+        'Плащането на изхода не е завършило. Ако бариерата не се вдигне, обърнете се към оператора.'),
+      h('h2', null, isArriving ? `Паркирайте на място ${session.spot}, зона ${session.zone}` : 'Къде е колата'),
+      isArriving && h('p', null,
+        'То е в жълто на картата. Ако на него има друга кола, не избирайте друго, а кажете на оператора.'),
+      ...mapWithLegend(map, [session.spotId])));
 }
 
 function cost(session) {

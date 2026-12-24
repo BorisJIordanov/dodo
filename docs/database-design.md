@@ -39,6 +39,8 @@ erDiagram
         string client_id
         string address
         string time_zone
+        int entrance_row
+        int entrance_column
     }
     ZONE {
         uuid id PK
@@ -51,6 +53,8 @@ erDiagram
         string code
         string type
         string state
+        int map_row
+        int map_column
     }
     VEHICLE {
         uuid id PK
@@ -161,9 +165,9 @@ erDiagram
 
 | Таблица | Полета и предназначение |
 | --- | --- |
-| `parking_lot` | `id` (PK), `name`, `client_id` (nullable), `address` (nullable), `time_zone`. Паркинг обект. `client_id` обозначава клиента на инсталацията; отделен клиентски регистър не се планира, тъй като клиентите са изолирани в отделни инстанции. `time_zone` определя кой ден е „днес“ за абонаментите. |
+| `parking_lot` | `id` (PK), `name`, `client_id` (nullable), `address` (nullable), `time_zone`, `entrance_row` и `entrance_column` (nullable). Паркинг обект. Входът е клетка от картата и липсва, докато никой не я е подредил. `client_id` обозначава клиента на инсталацията; отделен клиентски регистър не се планира, тъй като клиентите са изолирани в отделни инстанции. `time_zone` определя кой ден е „днес“ за абонаментите. |
 | `zone` | `id` (PK), `lot_id` (FK → `parking_lot.id`), `name`. Зона в паркинг. |
-| `parking_spot` | `id` (PK), `zone_id` (FK → `zone.id`), `code`, `type`, `state`. Паркомясто; типовете включват стандартно и EV, съхраненото състояние е свободно, заето или извън експлоатация. „Резервирано“ се извежда от активните резервации (виж по-долу). |
+| `parking_spot` | `id` (PK), `zone_id` (FK → `zone.id`), `code`, `type`, `state`, `map_row` и `map_column` (nullable). Паркомясто; редът и колоната са клетката му на картата; типовете включват стандартно и EV, съхраненото състояние е свободно, заето или извън експлоатация. „Резервирано“ се извежда от активните резервации (виж по-долу). |
 | `vehicle` | `id` (PK), `plate_number`, `owner_user_id` (nullable FK → `user_account.id`). Номерът е уникален; собственикът може да не е регистриран. |
 | `parking_session` | `id` (PK), `spot_id` (FK → `parking_spot.id`), `vehicle_id` (FK → `vehicle.id`), `tariff_version_id` (FK → `tariff_version.id`), `pricing`, `penalty_multiplier` (nullable), `status`, `entry_time`, `exit_time` (nullable), `total_amount` (nullable до изчисляване), `spot_check_pending`. Една сесия от вход до изход. `spot_check_pending` показва, че операторът още трябва да потвърди, че мястото е празно. |
 | `tariff` | `id` (PK), `lot_id` (FK → `parking_lot.id`, уникален), `name`, `type`. Тарифата на паркинга; засега всеки паркинг има една. |

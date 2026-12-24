@@ -1,5 +1,6 @@
 package com.dodo.demo;
 
+import com.dodo.lot.MapCell;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
 import com.dodo.lot.ParkingSpot;
@@ -28,7 +29,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -123,6 +127,14 @@ class DemoData implements ApplicationRunner {
         addSpots(lot.addZone("B"), 12, SpotType.STANDARD);
         addSpots(lot.addZone("Зарядни"), 4, SpotType.EV);
         lot.spots().get(6).takeOutOfService();
+        arrange(lot, new MapCell(1, 0), """
+                .AAAAAAE
+                ........
+                .AAAAAAE
+                .BBBBBBE
+                ........
+                .BBBBBBE
+                """);
         return saveWithPrice(lot, "Почасова", TariffType.HOURLY, "2.00", now);
     }
 
@@ -131,6 +143,12 @@ class DemoData implements ApplicationRunner {
         lot.describe(null, "бул. Примерен 20, София");
         addSpots(lot.addZone("A"), 10, SpotType.STANDARD);
         addSpots(lot.addZone("Зарядни"), 2, SpotType.EV);
+        arrange(lot, new MapCell(3, 1), """
+                AAAAA.E
+                .......
+                AAAAA.E
+                .......
+                """);
         return saveWithPrice(lot, "Дневна", TariffType.DAILY, "8.00", now);
     }
 
@@ -138,6 +156,27 @@ class DemoData implements ApplicationRunner {
         ParkingLot saved = lots.save(lot);
         tariffs.save(new TariffPlan(saved, tariffName, type, now.minus(Duration.ofDays(60)), Money.of(rate)));
         return saved;
+    }
+
+    /** @param drawing the lot from above. Each letter is the next spot of the zone with that beginning */
+    private static void arrange(ParkingLot lot, MapCell entrance, String drawing) {
+        Map<Character, Iterator<ParkingSpot>> next = Map.of(
+                'A', spotsOf(lot, "A"), 'B', spotsOf(lot, "B"), 'E', spotsOf(lot, "Зарядни"));
+        List<ParkingLot.Placement> placements = new ArrayList<>();
+        List<String> rows = drawing.lines().toList();
+        for (int row = 0; row < rows.size(); row++) {
+            for (int column = 0; column < rows.get(row).length(); column++) {
+                Iterator<ParkingSpot> zone = next.get(rows.get(row).charAt(column));
+                if (zone != null) {
+                    placements.add(new ParkingLot.Placement(zone.next().id(), new MapCell(row, column)));
+                }
+            }
+        }
+        lot.arrange(entrance, placements);
+    }
+
+    private static Iterator<ParkingSpot> spotsOf(ParkingLot lot, String zoneName) {
+        return lot.spots().stream().filter(spot -> spot.zone().name().equals(zoneName)).iterator();
     }
 
     private static void addSpots(Zone zone, int count, SpotType type) {

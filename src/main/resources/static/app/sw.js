@@ -3,7 +3,7 @@
 
 const CACHE = 'dodo-app';
 const FILES = [
-  './', 'app.css', 'app.js', 'api.js', 'booking.js', 'dom.js', 'format.js', 'rules.js', 'screens.js',
+  './', 'app.css', 'map.css', 'app.js', 'api.js', 'booking.js', 'dom.js', 'format.js', 'map.js', 'rules.js', 'screens.js',
   'manifest.webmanifest', '../brand/brand.css', '../brand/logo.svg',
   '../brand/fonts/sofia-sans-cyrillic-wght-normal.woff2',
   '../brand/fonts/sofia-sans-latin-wght-normal.woff2',

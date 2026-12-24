@@ -9,6 +9,9 @@ import { camerasView } from "/console/views/cameras.js";
 import { customersView } from "/console/views/customers.js";
 import { reservationsView } from "/console/views/reservations.js";
 import { correctionsView } from "/console/views/corrections.js";
+import { mapView } from "/console/views/map.js";
+import { entranceView } from "/console/views/entrance.js";
+import { signsView } from "/console/views/signs.js";
 import { settingsView } from "/console/views/settings.js";
 
 const REFRESH = 5000;
@@ -19,7 +22,11 @@ const SCREENS = {
   customers: { name: "Клиенти", build: customersView },
   reservations: { name: "Резервации", build: reservationsView },
   corrections: { name: "Сбъркани изходи", build: correctionsView },
-  settings: { name: "Настройки", build: settingsView, admin: true }
+  map: { name: "Карта", build: mapView, admin: true },
+  settings: { name: "Настройки", build: settingsView, admin: true },
+  // Without the frame around them: one is for a big screen, the other for paper.
+  entrance: { name: "Екран за входа", build: entranceView, bare: true },
+  signs: { name: "Табели", build: signsView, bare: true }
 };
 
 const page = document.getElementById("page");
@@ -87,10 +94,15 @@ function currentLot() {
 function showScreen() {
   const current = currentName();
   const lot = currentLot();
-  const context = { lot, lots, me, isAdmin: isAdmin(), reloadLots };
+  const context = { lot, lots, me, isAdmin: isAdmin(), reloadLots, refresh };
   screen = lot || current === "settings" || current === "customers" ? SCREENS[current].build(context) : noLots();
 
   page.className = "";
+  if (SCREENS[current].bare && lot) {
+    page.replaceChildren(screen.element);
+    refresh();
+    return;
+  }
   page.replaceChildren(
     h("header", { class: "bar" },
       h("a", { href: "/", class: "mark" }, h("img", { src: "/brand/logo.svg", alt: "", width: 34, height: 34 }), "dodo"),
@@ -100,7 +112,7 @@ function showScreen() {
       }, lots.map(each => h("option", { value: each.id, selected: each === lot }, each.name))),
       h("button", { type: "button", class: "who", onclick: showProfile }, me.name)),
     h("nav", { "aria-label": "Екрани" }, Object.entries(SCREENS)
-      .filter(([, { admin }]) => !admin || isAdmin())
+      .filter(([, { admin, bare }]) => !bare && (!admin || isAdmin()))
       .map(([name, { name: text }]) => h("a", { href: `#${name}`, "aria-current": name === current && "page" }, text))),
     h("main", {}, screen.element));
   page.querySelector("nav [aria-current]").scrollIntoView({ block: "nearest", inline: "center" });

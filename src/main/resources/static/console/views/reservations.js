@@ -35,6 +35,8 @@ export function reservationsView({ lot, isAdmin }) {
   return {
     refresh,
     element: h("div", {}, h("h1", {}, "Резервации"),
-      panel(lot.name, list, h("p", { class: "note" }, "Нова резервация се прави от ", h("a", { href: "#customers" }, "клиента"), ".")))
+      panel(lot.name, list,
+        h("p", {}, h("a", { href: "#signs" }, "Табели за постоянните места"), " за печат, по една на лист."),
+        h("p", { class: "note" }, "Нова резервация се прави от ", h("a", { href: "#customers" }, "клиента"), ".")))
   };
 }

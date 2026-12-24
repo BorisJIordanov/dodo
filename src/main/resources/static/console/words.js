@@ -45,6 +45,8 @@ const SENTENCES = [
   [/^There is already an account with that email$/, "Вече има профил с този имейл."],
   [/^Password must have at least/, "Паролата трябва да е поне 10 знака."],
   [/^Reservation cannot start in the past$/, "Резервацията не може да започва в миналото."],
+  [/^Two things are on the same place of the map$/, "Две неща са на едно място в картата."],
+  [/^The map has at most/, "Картата може да е най-много 60 реда на 40 колони."],
   [/^Reservation must end after it starts$/, "Краят трябва да е след началото."],
   [/^Reservation is /, "Резервацията вече не е активна."],
   [/^A price change cannot start in the past$/, "Новата цена не може да започва в миналото."],

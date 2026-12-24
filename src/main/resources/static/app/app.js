@@ -2,13 +2,17 @@
 
 import * as api from './api.js';
 import { formatDay, formatDuration, formatTime } from './format.js';
+import { showSpot } from './map.js';
+import { isInside, PARKING_TAKES } from './rules.js';
 import {
   bookScreen, parkingScreen, profileScreen, reservationsScreen, signInScreen, visitsScreen,
 } from './screens.js';
 
+const LOT = 'dodo.lot';
+const CHECK_EVERY = 10_000;
 const REFRESH_EVERY = 60_000;
 const SCREENS = {
-  parking: parkingScreen,
+  parking: loaded => parkingScreen(loaded, { onLot: chooseLot }),
   visits: visitsScreen,
   reservations: loaded => reservationsScreen(loaded, { onCancel: cancel }),
   book: loaded => bookScreen(loaded, { onBooked: showBooked, onSignedOut: askToSignIn }),
@@ -44,26 +48,36 @@ function render() {
       else link.removeAttribute('aria-current');
     }
     view.replaceChildren(...SCREENS[tab](data).filter(Boolean));
+    view.querySelectorAll('.lot-map').forEach(map => showSpot(map));
   } else {
     view.replaceChildren();
   }
 }
 
-/** Everything except what changes by itself every minute. */
+/** Everything except what only the parking screen shows. */
 const lasting = loaded => JSON.stringify({
-  ...loaded, readAt: null, sessions: loaded?.sessions.map(session => ({ ...session, costSoFar: null })),
+  ...loaded, readAt: null, maps: null, lots: null,
+  sessions: loaded?.sessions.map(session => ({ ...session, costSoFar: null })),
 });
+
+/** What the parking screen shows. It writes the time of the data without seconds. */
+const visible = loaded => JSON.stringify({ ...loaded, readAt: loaded?.readAt.slice(0, 16) });
 
 async function refresh() {
   if (refreshing || !api.isSignedIn()) return;
   refreshing = true;
   try {
-    const fresh = await api.load();
-    const changed = lasting(fresh) !== lasting(data);
+    const fresh = await api.load(localStorage.getItem(LOT));
+    const isParking = currentTab() === 'parking';
+    const changed = isParking ? visible(fresh) !== visible(data) : lasting(fresh) !== lasting(data);
+    const arrived = data && fresh.sessions.find(session => isInside(session)
+      && !data.sessions.some(known => known.id === session.id));
     data = fresh;
-    say(null);
+    if (!brief) say(null);
     // Redrawing would close an opened visit or wipe a password that is being typed.
-    if (currentTab() === 'parking' || (changed && !view.querySelector('form'))) render();
+    const inUse = view.querySelector('form') || document.activeElement?.tagName === 'SELECT';
+    if (changed && !inUse) render();
+    if (arrived) say(`Влязохте. Мястото ви е ${arrived.spot}, зона ${arrived.zone}.`, true);
   } catch (error) {
     if (error instanceof api.SignedOut) {
       askToSignIn();
@@ -73,6 +87,19 @@ async function refresh() {
   } finally {
     refreshing = false;
   }
+}
+
+/** Whether the driver is about to get a spot or is just looking for it. Then every second matters. */
+function awaitsSpot() {
+  if (!data || currentTab() !== 'parking') return false;
+  const inside = data.sessions.filter(isInside);
+  return inside.length === 0 || inside.some(session => Date.now() - new Date(session.entryTime) < PARKING_TAKES);
+}
+
+async function chooseLot(lotId) {
+  localStorage.setItem(LOT, lotId);
+  document.activeElement?.blur();
+  await refresh();
 }
 
 function sayStale(reason) {
@@ -196,8 +223,8 @@ addEventListener('beforeinstallprompt', event => {
   installPrompt = event;
 });
 setInterval(() => {
-  if (!document.hidden) refresh();
-}, REFRESH_EVERY);
+  if (!document.hidden && (awaitsSpot() || Date.now() - new Date(data?.readAt ?? 0) >= REFRESH_EVERY)) refresh();
+}, CHECK_EVERY);
 setInterval(() => {
   for (const element of document.querySelectorAll('[data-since]')) {
     element.textContent = formatDuration(element.dataset.since, new Date());

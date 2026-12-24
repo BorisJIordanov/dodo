@@ -83,6 +83,57 @@ code { display: block; overflow-wrap: anywhere; font-size: .95rem; color: var(--
 .bay.check .car { background: var(--beak); }
 .bay.penalty .car { background: var(--taken); color: var(--paint); }
 
+.asphalt a { color: var(--paint); font-weight: 600; }
+
+/* Arranging the map */
+.lot-map { --cell-width: 84px; --cell-height: 62px; }
+#page .arrange { display: grid; gap: .9rem; }
+.lot-map button.lot-spot { min-height: 0; padding: 3px 1px; }
+.lot-map button.lot-spot:hover { background-color: #343a44; color: var(--paint); }
+.lot-map button.lot-spot.picked { background: var(--beak); color: var(--asphalt); }
+.lot-map button.lot-entrance { min-height: 0; padding: 0; border: 0; }
+.lot-map button.lot-entrance.picked { background: var(--beak); color: var(--asphalt); }
+.lot-map button.cell { min-height: 0; margin: 2px; padding: 0; border: 1px dashed #565e6b; border-radius: 4px; }
+.lot-map button.cell:hover { background: #343a44; border-color: var(--beak); }
+.lot-map :focus-visible { outline-color: var(--beak); z-index: 2; }
+.lot-missing p { font-weight: 600; }
+
+/* The screen at the entrance, read from a car */
+.entrance { min-height: 100dvh; display: grid; grid-template-rows: auto 1fr auto; gap: clamp(.8rem, min(2.5vw, 2.5vh), 2.5rem); padding: clamp(.8rem, min(2.5vw, 2.5vh), 2.5rem); background: var(--sign); color: var(--paint); }
+.entrance header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem 1.5rem; }
+.entrance header h1 { font-size: clamp(2rem, 4vw, 4rem); }
+.entrance header button, .entrance header a { border-color: var(--paint); color: var(--paint); }
+.entrance header a { padding: .6rem; }
+.entrance .now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(1rem, 3vw, 3rem); align-items: center; }
+.entrance .go { display: grid; gap: clamp(.5rem, 1.5vw, 1.5rem); justify-items: start; }
+.entrance .go .plate { font-size: clamp(2rem, min(5.5vw, 8vh), 5.5rem); }
+.entrance .go p { font: 700 clamp(1.5rem, min(3.4vw, 5vh), 3.5rem)/1.1 var(--display); }
+.entrance .go strong { font: 800 clamp(6rem, min(23vw, 34vh), 24rem)/.8 var(--display); overflow-wrap: anywhere; }
+.entrance .go strong.long { font-size: clamp(4rem, 11vw, 11rem); }
+.entrance .scan { display: flex; align-items: center; gap: 1rem; }
+.entrance .scan svg { flex: none; width: clamp(100px, min(12vw, 17vh), 220px); height: auto; border-radius: 8px; background: var(--paint); }
+.entrance .scan p { max-width: 11em; font: 600 clamp(1.1rem, 1.7vw, 1.8rem)/1.25 var(--text); }
+.entrance .also { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; font-size: clamp(1.2rem, 2vw, 2rem); font-weight: 700; }
+.entrance .lot-map { --cell-width: 130px; --cell-height: clamp(58px, 9.5vh, 120px); }
+.entrance .lot-spot { font-size: clamp(20px, 2.2vw, 38px); }
+.entrance .lot-spot svg { width: clamp(18px, 2vw, 34px); height: clamp(18px, 2vw, 34px); }
+.entrance .lot-entrance { font-size: clamp(15px, 1.5vw, 24px); }
+.entrance footer { font-size: clamp(1.1rem, 1.7vw, 1.8rem); font-weight: 600; }
+
+/* Signs for the spots that belong to somebody, one on a sheet */
+.signs > header { display: grid; gap: .75rem; padding: 1.5rem; background: var(--paint); }
+.sign { width: min(210mm, 100%); aspect-ratio: 210 / 296; margin: 1.5rem auto; padding: 8%; display: grid; grid-template-rows: auto 1fr auto; justify-items: center; text-align: center; background: var(--taken); color: var(--paint); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.sign h2 { font-size: clamp(3rem, 17vw, 38mm); }
+.sign p { align-self: center; display: grid; font: 700 clamp(1.5rem, 6vw, 13mm)/1.1 var(--display); }
+.sign p strong { font: 800 clamp(9rem, 48vw, 105mm)/.85 var(--display); }
+.sign p strong.long { font-size: clamp(4rem, 22vw, 48mm); }
+.sign small { font-size: clamp(1rem, 3.4vw, 7mm); line-height: 1.25; font-weight: 600; }
+@page { size: A4; margin: 0; }
+@media print {
+  .signs > header, #notice { display: none; }
+  .sign { width: 210mm; height: 296mm; margin: 0; break-after: page; }
+}
+
 /* Lists */
 .scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; }
@@ -125,6 +176,7 @@ dialog header { display: flex; justify-content: space-between; align-items: flex
   #page .gates { grid-template-columns: minmax(0, 1fr); }
   label { max-width: none; }
   form button { flex: 1 1 100%; }
+  .entrance .now { grid-template-columns: minmax(0, 1fr); }
   .bays { grid-template-columns: repeat(auto-fill, minmax(5.4rem, 1fr)); }
   .bay .car { font-size: 1.1rem; }
   /* A row of a table becomes a small card. */
