@@ -39,6 +39,8 @@ erDiagram
         string client_id
         string address
         string time_zone
+        int entrance_row
+        int entrance_column
     }
     ZONE {
         uuid id PK
@@ -51,6 +53,8 @@ erDiagram
         string code
         string type
         string state
+        int map_row
+        int map_column
     }
     VEHICLE {
         uuid id PK

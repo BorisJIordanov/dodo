@@ -85,6 +85,23 @@ class LotMapApiTest extends ApiTest {
     }
 
     @Test
+    void aVisitorWithoutAnAccountSeesTheirSpotUntilTheyLeave() {
+        MvcTestResult entry = post(operator, "/api/lots/" + lot + "/entries", """
+                {"plate": "CB9999XX", "spotType": "STANDARD"}""");
+        String visit = "/api/public/visits/" + idOf(entry);
+        MvcTestResult seen = get(null, visit);
+        assertThat(seen).hasStatus(200);
+        assertThat(bodyOf(seen).get("session").get("spotId").asString()).isEqualTo(spot1.toString());
+        assertThat(cells(bodyOf(seen).get("map"))).hasSize(3);
+        assertThat(seen).bodyText().doesNotContain("CB9999XX");
+
+        post(operator, "/api/lots/" + lot + "/exits", """
+                {"plate": "CB9999XX"}""");
+        assertThat(get(null, visit)).hasStatus(404);
+        assertThat(get(null, "/api/public/visits/" + UUID.randomUUID())).hasStatus(404);
+    }
+
+    @Test
     void refusesImpossibleMaps() {
         assertThat(arrange(admin, place(spot1, 1, 1), place(spot2, 1, 1))).hasStatus(400);
         assertThat(arrange(admin, place(spot1, 0, 0))).hasStatus(400);

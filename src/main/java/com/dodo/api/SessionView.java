@@ -16,6 +16,12 @@ record SessionView(UUID id, String plate, UUID lotId, String lot, UUID spotId, S
         SessionPricing pricing, Instant entryTime, Instant exitTime, BigDecimal amount, BigDecimal costSoFar,
         boolean spotCheckPending) {
 
+    /** For people who prove only that they know the visit, not that the car is theirs. */
+    SessionView withoutPlate() {
+        return new SessionView(id, null, lotId, lot, spotId, zone, spot, status, pricing, entryTime, exitTime, amount,
+                costSoFar, spotCheckPending);
+    }
+
     /** Must be called inside a transaction. */
     static SessionView of(ParkingSession session, Instant now) {
         boolean unpaid = session.status() == SessionStatus.ACTIVE
