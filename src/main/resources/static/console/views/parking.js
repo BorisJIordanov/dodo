@@ -147,7 +147,8 @@ export function parkingView({ lot, isAdmin }) {
       h("div", { class: "gates" }, h("section", { class: "gate" }, h("h2", {}, "Вход"), entry),
         h("section", { class: "gate" }, h("h2", {}, "Изход"), exit)),
       checks,
-      h("section", { class: "asphalt" }, h("div", { class: "head" }, h("h2", {}, lot.name), counts), map),
+      h("section", { class: "asphalt" }, h("div", { class: "head" }, h("h2", {}, lot.name), counts,
+        h("a", { href: "#entrance" }, "Екран за входа")), map),
       panel("Колите вътре", inside),
       panel("Посещения на една кола", search, history))
   };
