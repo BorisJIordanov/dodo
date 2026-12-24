@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same as in static/brand/brand.css. -->
+<resources>
+    <color name="sign">#0A49C4</color>
+    <color name="asphalt">#20242B</color>
+    <color name="asphalt_soft">#565E6B</color>
+    <color name="concrete">#E8EBEE</color>
+    <color name="paint">#FFFFFF</color>
+    <color name="taken">#C23325</color>
+</resources>
