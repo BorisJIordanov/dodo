@@ -1,0 +1,112 @@
+# One parking: dodo, its own database and its own invented cars.
+# cluster.sh starts this file once for every parking, each time with other values:
+#   docker stack deploy --compose-file cluster/parking.yml dodo-center
+
+services:
+  app:
+    image: ${APP_IMAGE}
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      # Reads every secret below as a setting with the same name.
+      SPRING_CONFIG_IMPORT: configtree:/run/secrets/
+      DB_URL: jdbc:postgresql://db:5432/dodo
+      ADMIN_EMAIL: admin@dodo.example
+      # Every copy knows its own number, so the overview can tell who answers.
+      DODO_INSTANCE: "{{.Task.Slot}}"
+      # The front door passes on who is really asking.
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+      # A database that starts again has a new address, so an old one is soon forgotten.
+      JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=50 -Dsun.net.inetaddr.ttl=2
+    secrets: [JWT_SECRET, DB_PASSWORD, ADMIN_PASSWORD]
+    networks:
+      inside:
+      city:
+        aliases: ["${PARKING}-app"]
+    healthcheck:
+      test: curl -fsS -o /dev/null http://localhost:8080/api/public/lots
+      interval: 5s
+      timeout: 4s
+      retries: 6
+      start_period: 180s
+      start_interval: 2s
+    deploy:
+      # The name leads straight to every working copy, and the front door takes turns between them.
+      endpoint_mode: dnsrr
+      replicas: ${COPIES}
+      resources:
+        limits:
+          memory: 768M
+      restart_policy:
+        delay: 2s
+      # The new copy first has to work. Only then an old one goes.
+      update_config:
+        order: start-first
+        parallelism: 1
+        failure_action: rollback
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: dodo
+      POSTGRES_USER: dodo
+      POSTGRES_PASSWORD_FILE: /run/secrets/DB_PASSWORD
+    secrets: [DB_PASSWORD]
+    # Only this parking can reach its database.
+    networks: [inside]
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U dodo
+      interval: 2s
+      retries: 30
+    deploy:
+      endpoint_mode: dnsrr
+      # Two databases on the same files would destroy them, so never more than one.
+      replicas: 1
+      resources:
+        limits:
+          memory: 256M
+      restart_policy:
+        delay: 2s
+      update_config:
+        order: stop-first
+
+  simulator:
+    image: ${SIMULATOR_IMAGE}
+    environment:
+      PARKING: ${PARKING}
+      # Through the front door, like everybody else.
+      DODO_URL: http://front-door:${PORT}
+      ADMIN_EMAIL: admin@dodo.example
+    secrets: [ADMIN_PASSWORD]
+    networks:
+      city:
+        aliases: ["${PARKING}-simulator"]
+    deploy:
+      endpoint_mode: dnsrr
+      replicas: 1
+      resources:
+        limits:
+          memory: 64M
+      restart_policy:
+        delay: 2s
+
+networks:
+  inside:
+  city:
+    external: true
+    name: dodo-city
+
+volumes:
+  data:
+
+secrets:
+  JWT_SECRET:
+    external: true
+    name: dodo-${PARKING}-jwt-secret
+  DB_PASSWORD:
+    external: true
+    name: dodo-${PARKING}-db-password
+  ADMIN_PASSWORD:
+    external: true
+    name: dodo-${PARKING}-admin-password

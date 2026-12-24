@@ -1,2 +1,4 @@
 # Windows needs its own line endings here, also in a ZIP from GitHub.
 *.cmd -text
+# Runs inside Linux containers, which do not understand Windows line endings.
+*.sh text eol=lf

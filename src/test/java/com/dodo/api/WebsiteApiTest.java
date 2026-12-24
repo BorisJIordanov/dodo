@@ -35,7 +35,7 @@ class WebsiteApiTest extends ApiTest {
                 {"plate": "CB1234AB", "spotType": "STANDARD"}""");
 
         MvcTestResult result = get(null, "/api/public/lots");
-        assertThat(result).hasStatus(200);
+        assertThat(result).hasStatus(200).doesNotContainHeader("X-Dodo-Instance");
         assertThat(bodyOf(result).get("currency").asString()).isEqualTo("EUR");
         JsonNode center = bodyOf(result).get("lots").get(0);
         assertThat(center.get("standard").get("free").asInt()).isEqualTo(1);

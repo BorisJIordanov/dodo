@@ -1,0 +1,16 @@
+{
+  "name": "Паркинг Център",
+  "address": "ул. Примерна 1, София",
+  "location": {"latitude": 42.6967, "longitude": 23.3215},
+  "tariff": {"name": "Почасова", "type": "HOURLY", "rate": 2.00},
+  "zones": {"A": "STANDARD", "B": "STANDARD", "Зарядни": "EV"},
+  "map": [
+    ">AAAAAAЗ",
+    "........",
+    ".AAAAAAЗ",
+    ".BBBBBBЗ",
+    "........",
+    ".BBBBBBЗ"
+  ],
+  "traffic": {"about": "Кратък престой", "secondsBetweenCars": 4, "stay": [50, 150], "electric": 0.15}
+}

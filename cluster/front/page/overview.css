@@ -1,0 +1,37 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px clamp(16px, 2vw, 36px) 32px; background: var(--concrete); color: var(--asphalt); font: 400 17px/1.4 var(--text); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 20px; }
+h1 { margin: 0; font: 800 44px/1 var(--display); }
+header p { flex: 1 1 340px; max-width: 74ch; margin: 0 0 0 12px; color: var(--asphalt-soft); }
+
+main { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 20px; align-items: start; }
+.parking, .news { display: grid; gap: 14px; min-width: 0; }
+.parking { padding: 18px; border-radius: 14px; background: var(--paint); }
+.news > * { min-width: 0; }
+.top { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+h2 { margin: 0; font: 800 32px/1 var(--display); }
+.about { margin: 4px 0 0; color: var(--asphalt-soft); }
+.open { flex: none; padding: 8px 14px; border-radius: 8px; background: var(--sign); color: var(--paint); font-weight: 650; text-decoration: none; }
+.open:hover { background: var(--sign-deep); }
+.open:focus-visible { outline: 3px solid var(--beak); outline-offset: 2px; }
+
+.copies { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; margin: 0; padding: 0; list-style: none; }
+.copies li { padding: 4px 11px; border-radius: 6px; background: var(--sign-pale); color: var(--sign-deep); font-weight: 650; }
+.copies .problem { background: var(--beak); color: var(--asphalt); }
+
+/* Nothing to tap here, so the spots may be narrower than in the drivers' app and all of them fit. */
+.lot-grid { --cell-height: 44px; grid-template-columns: repeat(var(--columns), minmax(0, 76px)); width: 100%; }
+.lot-spot { font-size: 17px; }
+.away .lot-map { opacity: .4; }
+.waiting { display: grid; place-content: center; min-height: 260px; padding: 20px; border-radius: 12px; background: var(--asphalt); color: var(--paint); text-align: center; }
+
+.numbers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0; }
+.numbers div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.numbers dt { color: var(--asphalt-soft); font-size: 15px; line-height: 1.2; }
+.numbers dd { margin: 0; font: 800 32px/1.1 var(--display); font-variant-numeric: tabular-nums; }
+
+.events { display: grid; align-content: start; grid-auto-rows: 30px; gap: 7px; height: 228px; margin: 0; padding: 12px 0 0; overflow: hidden; border-top: 1px solid var(--concrete-line); list-style: none; }
+.events li { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+.events time { color: var(--asphalt-soft); font-variant-numeric: tabular-nums; }
+.events .problem { font-weight: 700; color: var(--taken); }
+.events .fine { font-weight: 700; color: var(--free); }

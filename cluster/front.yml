@@ -1,0 +1,31 @@
+# The front door of the cluster: the page with all parkings on http://localhost:8090,
+# and one address for each parking, behind which its copies of dodo take turns.
+services:
+  door:
+    image: ${FRONT_IMAGE}
+    networks:
+      city:
+        aliases: [front-door]
+    ports:
+      - {target: 8090, published: 8090, mode: host}
+      - {target: 8091, published: 8091, mode: host}
+      - {target: 8092, published: 8092, mode: host}
+      - {target: 8093, published: 8093, mode: host}
+    healthcheck:
+      test: wget -qO /dev/null http://127.0.0.1:8090/
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+    deploy:
+      endpoint_mode: dnsrr
+      replicas: 1
+      resources:
+        limits:
+          memory: 64M
+      restart_policy:
+        delay: 2s
+
+networks:
+  city:
+    external: true
+    name: dodo-city
