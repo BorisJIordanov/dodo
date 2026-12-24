@@ -19,6 +19,8 @@ spring:
       max-request-size: 16MB
 
 dodo:
+  # Names this copy in every answer, for watching several copies share the work. Empty means no name.
+  instance: ${DODO_INSTANCE:}
   chat:
     # Without a key the chat still answers the common questions, with prepared texts.
     api-key: ${ANTHROPIC_API_KEY:}
