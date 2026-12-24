@@ -1,5 +1,6 @@
 package com.dodo.demo;
 
+import com.dodo.lot.GeoPoint;
 import com.dodo.lot.MapCell;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
@@ -123,6 +124,7 @@ class DemoData implements ApplicationRunner {
     private ParkingLot saveCenter(Instant now) {
         ParkingLot lot = new ParkingLot("Паркинг Център", SOFIA);
         lot.describe(null, "ул. Примерна 1, София");
+        lot.locate(new GeoPoint(42.6967, 23.3215));
         addSpots(lot.addZone("A"), 12, SpotType.STANDARD);
         addSpots(lot.addZone("B"), 12, SpotType.STANDARD);
         addSpots(lot.addZone("Зарядни"), 4, SpotType.EV);
@@ -141,6 +143,7 @@ class DemoData implements ApplicationRunner {
     private ParkingLot savePark(Instant now) {
         ParkingLot lot = new ParkingLot("Паркинг Парка", SOFIA);
         lot.describe(null, "бул. Примерен 20, София");
+        lot.locate(new GeoPoint(42.6871, 23.3372));
         addSpots(lot.addZone("A"), 10, SpotType.STANDARD);
         addSpots(lot.addZone("Зарядни"), 2, SpotType.EV);
         arrange(lot, new MapCell(3, 1), """

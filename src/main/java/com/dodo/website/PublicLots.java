@@ -1,5 +1,6 @@
 package com.dodo.website;
 
+import com.dodo.lot.GeoPoint;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
 import com.dodo.lot.ParkingSpot;
@@ -49,13 +50,16 @@ public class PublicLots {
         List<ParkingSpot> inUse = lot.spots().stream()
                 .filter(spot -> spot.state() != SpotState.OUT_OF_SERVICE)
                 .toList();
-        return new PublicLot(lot.id(), lot.name(), lot.address().orElse(null),
+        return new PublicLot(lot.id(), lot.name(), lot.address().orElse(null), lot.location().orElse(null),
                 Spots.of(inUse, SpotType.STANDARD, held), Spots.of(inUse, SpotType.EV, held),
                 tariffs.findByLot(lot).map(tariff -> Price.at(now, tariff)).orElse(null));
     }
 
-    /** @param price null while the lot has no tariff, and then it does not accept cars */
-    public record PublicLot(UUID id, String name, String address, Spots standard, Spots ev, Price price) {
+    /**
+     * @param location where the entrance is, or null while nobody has said it
+     * @param price    null while the lot has no tariff, and then it does not accept cars
+     */
+    public record PublicLot(UUID id, String name, String address, GeoPoint location, Spots standard, Spots ev, Price price) {
     }
 
     /** @param free spots that a car without a reservation can take now */

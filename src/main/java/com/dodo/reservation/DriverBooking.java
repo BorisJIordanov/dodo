@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -65,19 +66,30 @@ public class DriverBooking {
         return freeSpots(lot, type, start, end, now);
     }
 
+    /** Empty when the driver may book. */
+    @Transactional(readOnly = true)
+    public Optional<BookingObstacle> obstacleFor(UUID driverId, Instant now) {
+        if (vehicles.findByOwnerIdOrderByPlate(driverId).isEmpty()) {
+            return Optional.of(BookingObstacle.NO_CAR);
+        }
+        long upcoming = reservations.findOf(driverId).stream()
+                .filter(reservation -> isUpcoming(reservation, now))
+                .count();
+        return upcoming >= MAX_UPCOMING ? Optional.of(BookingObstacle.LIMIT_REACHED) : Optional.empty();
+    }
+
     /** @param spotId the spot the driver picked, or null to get the best one */
     public Reservation book(UUID driverId, UUID lotId, SpotType type, UUID spotId, Instant start, Instant end) {
         Instant now = clock.instant();
         checkPeriod(start, end, now);
         // Two requests of one driver wait for each other here, so together they cannot pass the limit.
         UserAccount driver = users.lock(driverId).orElseThrow(() -> new NotFoundException("User", driverId));
-        if (vehicles.findByOwnerIdOrderByPlate(driverId).isEmpty()) {
-            throw new ConflictException("The entrance recognises drivers by their car, and you have no car yet");
-        }
-        if (reservations.findOf(driverId).stream().filter(reservation -> isUpcoming(reservation, now)).count()
-                >= MAX_UPCOMING) {
-            throw new ConflictException("You already have " + MAX_UPCOMING + " upcoming reservations");
-        }
+        obstacleFor(driverId, now).ifPresent(obstacle -> {
+            throw new ConflictException(switch (obstacle) {
+                case NO_CAR -> "The entrance recognises drivers by their car, and you have no car yet";
+                case LIMIT_REACHED -> "You already have " + MAX_UPCOMING + " upcoming reservations";
+            });
+        });
         // Drivers who book in the same lot take turns, so two of them are not given the same best spot.
         ParkingLot lot = lots.lock(lotId).orElseThrow(() -> new NotFoundException("Parking lot", lotId));
         book.expireNoShows(lot, now);

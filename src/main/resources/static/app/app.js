@@ -8,6 +8,8 @@ import {
   bookScreen, parkingScreen, profileScreen, reservationsScreen, signInScreen, visitsScreen,
 } from './screens.js';
 
+/** Present inside the Android and iPhone apps. They sign in by themselves and stay signed in. */
+const shell = window.dodoShell;
 const LOT = 'dodo.lot';
 const CHECK_EVERY = 10_000;
 const REFRESH_EVERY = 60_000;
@@ -17,7 +19,7 @@ const SCREENS = {
   reservations: loaded => reservationsScreen(loaded, { onCancel: cancel }),
   book: loaded => bookScreen(loaded, { onBooked: showBooked, onSignedOut: askToSignIn }),
   profile: loaded => profileScreen(loaded, {
-    onSignOut: leave, onChangePassword: changePassword, onInstall: installPrompt && install,
+    onSignOut: signOut, onChangePassword: changePassword, onInstall: installPrompt && install,
   }),
 };
 
@@ -132,6 +134,8 @@ async function changePassword(event) {
     if (new TextEncoder().encode(values.get('new')).length > 72) return 'Новата парола е твърде дълга.';
     await api.changePassword(values.get('current'), values.get('new'));
     form.reset();
+    // The new password signed out every phone, this one too.
+    shell?.expired();
     return 'Паролата е сменена.';
   }, { 400: 'Сегашната парола не е вярна.' });
 }
@@ -192,7 +196,13 @@ function keep(reservation) {
 
 function askToSignIn() {
   leave();
+  if (shell) return shell.expired();
   say('Влезте отново, за да продължите.');
+}
+
+function signOut() {
+  leave();
+  shell?.signedOut();
 }
 
 function leave() {

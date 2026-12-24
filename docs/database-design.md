@@ -40,6 +40,8 @@ erDiagram
         string client_id
         string address
         string time_zone
+        float latitude
+        float longitude
         int entrance_row
         int entrance_column
     }

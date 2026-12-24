@@ -2,6 +2,7 @@ package com.dodo.api;
 
 import com.dodo.common.InvalidInputException;
 import com.dodo.common.NotFoundException;
+import com.dodo.lot.GeoPoint;
 import com.dodo.lot.ParkingLot;
 import com.dodo.lot.ParkingLotRepository;
 import com.dodo.lot.ParkingSpot;
@@ -78,6 +79,15 @@ class LotController {
         return LotSummary.of(lots.save(lot));
     }
 
+    @PutMapping("/lots/{lotId}/location")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional
+    public LotSummary locate(@PathVariable UUID lotId, @Valid @RequestBody Location request) {
+        ParkingLot lot = findLot(lotId);
+        lot.locate(new GeoPoint(request.latitude(), request.longitude()));
+        return LotSummary.of(lot);
+    }
+
     @PostMapping("/lots/{lotId}/zones")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('ADMIN')")
@@ -125,6 +135,9 @@ class LotController {
     record NewLot(@NotBlank String name, @NotBlank String timeZone, String clientId, String address) {
     }
 
+    record Location(@NotNull Double latitude, @NotNull Double longitude) {
+    }
+
     record NewZone(@NotBlank String name) {
     }
 
@@ -134,11 +147,12 @@ class LotController {
     record ServiceChange(@NotNull Boolean inService) {
     }
 
-    record LotSummary(UUID id, String name, String timeZone, String clientId, String address) {
+    record LotSummary(UUID id, String name, String timeZone, String clientId, String address,
+            GeoPoint location) {
 
         static LotSummary of(ParkingLot lot) {
             return new LotSummary(lot.id(), lot.name(), lot.timeZone().getId(),
-                    lot.clientId().orElse(null), lot.address().orElse(null));
+                    lot.clientId().orElse(null), lot.address().orElse(null), lot.location().orElse(null));
         }
     }
 
