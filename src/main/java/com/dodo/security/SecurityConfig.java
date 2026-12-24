@@ -54,6 +54,7 @@ class SecurityConfig {
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers(PAGES).permitAll()
                         .requestMatchers("/api/me/**").authenticated()
+                        .requestMatchers(HttpMethod.GET, "/api/lots/*/map").authenticated()
                         .anyRequest().hasRole("OPERATOR"))
                 .headers(headers -> headers.contentSecurityPolicy(policy -> policy.policyDirectives(OWN_FILES_ONLY)))
                 .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(roleFromToken())))
