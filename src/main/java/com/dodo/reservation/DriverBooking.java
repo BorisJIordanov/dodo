@@ -103,7 +103,8 @@ public class DriverBooking {
 
     /**
      * The best spot is one without a car on it, if the booking starts soon. Among those it is the
-     * first by zone and code, the same order in which the entrance hands out spots.
+     * nearest to the entrance, or without a map the first by zone and code. The entrance hands out
+     * spots in the same order.
      */
     private List<ParkingSpot> freeSpots(ParkingLot lot, SpotType type, Instant start, Instant end, Instant now) {
         Set<UUID> claimed = new HashSet<>(reservations.findSpotIdsClaimed(lot.id(), start, end));
@@ -114,6 +115,7 @@ public class DriverBooking {
                 .filter(spot -> spot.isFree() || !heldAtOnce)
                 .filter(spot -> !claimed.contains(spot.id()))
                 .sorted(Comparator.comparing((ParkingSpot spot) -> soon && !spot.isFree())
+                        .thenComparing(ParkingSpot::stepsFromEntrance)
                         .thenComparing(spot -> spot.zone().name())
                         .thenComparing(ParkingSpot::code))
                 .toList();

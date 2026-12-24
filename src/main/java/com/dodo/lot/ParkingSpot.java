@@ -24,6 +24,8 @@ public class ParkingSpot extends PersistentEntity {
     private SpotType type;
     @Enumerated(EnumType.STRING)
     private SpotState state = SpotState.FREE;
+    private Integer mapRow;
+    private Integer mapColumn;
 
     protected ParkingSpot() {
     }
@@ -70,6 +72,24 @@ public class ParkingSpot extends PersistentEntity {
 
     public boolean isFree() {
         return state == SpotState.FREE;
+    }
+
+    /** @param cell null to take the spot off the map */
+    void placeAt(MapCell cell) {
+        mapRow = cell == null ? null : cell.row();
+        mapColumn = cell == null ? null : cell.column();
+    }
+
+    /** Empty while the spot is not on the map. */
+    public Optional<MapCell> cell() {
+        return mapRow == null ? Optional.empty() : Optional.of(new MapCell(mapRow, mapColumn));
+    }
+
+    /** Spots with an unknown distance come after all others. ParkingSpotRepository orders in the same way. */
+    public int stepsFromEntrance() {
+        return zone.lot().entrance()
+                .flatMap(entrance -> cell().map(entrance::stepsTo))
+                .orElse(ParkingSpotRepository.UNKNOWN_DISTANCE);
     }
 
     public Zone zone() {
