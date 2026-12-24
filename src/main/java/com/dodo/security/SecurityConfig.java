@@ -50,7 +50,7 @@ class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/devices/**").permitAll()
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers(PAGES).permitAll()
                         .requestMatchers("/api/me/**").authenticated()

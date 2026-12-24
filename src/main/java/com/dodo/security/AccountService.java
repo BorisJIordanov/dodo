@@ -27,19 +27,25 @@ public class AccountService {
     private final PasswordEncoder passwords;
     private final AuthenticationManager authentication;
     private final TokenService tokens;
+    private final DeviceSignInRepository devices;
 
     AccountService(UserAccountRepository users, PasswordEncoder passwords, AuthenticationManager authentication,
-            TokenService tokens) {
+            TokenService tokens, DeviceSignInRepository devices) {
         this.users = users;
         this.passwords = passwords;
         this.authentication = authentication;
         this.tokens = tokens;
+        this.devices = devices;
     }
 
     public TokenService.Token signIn(String email, String password) {
+        return tokens.issueFor(authenticate(email, password));
+    }
+
+    UserAccount authenticate(String email, String password) {
         Authentication result = authentication.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(email, password));
-        return tokens.issueFor(users.findById(UUID.fromString(result.getName())).orElseThrow());
+        return users.findById(UUID.fromString(result.getName())).orElseThrow();
     }
 
     /** @param password null for a person who will not sign in */
@@ -55,6 +61,7 @@ public class AccountService {
         return users.save(user);
     }
 
+    /** Signs out every phone too, in case the password is changed because somebody else knew it. */
     @Transactional
     public void changePassword(UUID userId, String currentPassword, String newPassword) {
         UserAccount user = users.findById(userId).orElseThrow(() -> new NotFoundException("User", userId));
@@ -62,6 +69,7 @@ public class AccountService {
             throw new InvalidInputException("The current password is wrong");
         }
         user.changePasswordHash(hash(newPassword));
+        devices.deleteAllOf(userId);
     }
 
     private String hash(String password) {
