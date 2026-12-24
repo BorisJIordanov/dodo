@@ -11,7 +11,7 @@ struct CarRow: Equatable {
             switch self {
             case .cars: return "car.fill"
             case .bookings: return "clock.fill"
-            case .lots: return "parkingsign.circle.fill"
+            case .lots: return "parkingsign"
             }
         }
     }

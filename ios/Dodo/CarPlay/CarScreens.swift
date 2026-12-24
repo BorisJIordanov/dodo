@@ -65,7 +65,7 @@ final class CarScreens {
     }
 
     private func item(_ row: CarRow) -> CPListItem {
-        let item = CPListItem(text: row.title, detailText: row.text, image: UIImage(systemName: row.group.symbol),
+        let item = CPListItem(text: row.title, detailText: row.text, image: Self.icon(row.group.symbol),
                               accessoryImage: nil, accessoryType: .disclosureIndicator)
         item.handler = { [weak self] _, done in
             switch row.group {
@@ -76,6 +76,19 @@ final class CarScreens {
             done()
         }
         return item
+    }
+
+    /// White on a blue circle, because CarPlay leaves a plain symbol black, which cannot be seen at night.
+    private static func icon(_ symbol: String) -> UIImage {
+        let size = CPListItem.maximumImageSize
+        return UIGraphicsImageRenderer(size: size).image { _ in
+            UIColor(named: "Sign")?.setFill()
+            UIBezierPath(ovalIn: CGRect(origin: .zero, size: size)).fill()
+            let look = UIImage.SymbolConfiguration(pointSize: size.height * 0.45, weight: .bold)
+            guard let sign = UIImage(systemName: symbol, withConfiguration: look)?
+                .withTintColor(.white, renderingMode: .alwaysOriginal) else { return }
+            sign.draw(at: CGPoint(x: (size.width - sign.size.width) / 2, y: (size.height - sign.size.height) / 2))
+        }.withRenderingMode(.alwaysOriginal)
     }
 
     private func showLotsOnMap() {
