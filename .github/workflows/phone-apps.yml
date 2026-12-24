@@ -1,9 +1,9 @@
-# Builds the Android app, so that nobody needs Android's tools only to try it.
+# Builds the Android and iPhone apps. They cannot be built on a computer without Android's tools or without a Mac.
 name: Phone apps
 on:
   push:
     branches: ["main", "feature/**"]
-    paths: ["android/**", ".github/workflows/phone-apps.yml"]
+    paths: ["android/**", "ios/**", ".github/workflows/phone-apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,3 +30,21 @@ jobs:
         with:
           name: dodo-android
           path: android/app/build/outputs/apk/debug/app-debug.apk
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test in the simulator
+        run: |
+          xcodebuild test -project Dodo.xcodeproj -scheme Dodo -quiet \
+            -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build
+      # Shows that it also builds for a real phone. Installing it there needs an Apple developer account.
+      - name: Build for a phone
+        run: |
+          xcodebuild build -project Dodo.xcodeproj -scheme Dodo -quiet -destination "generic/platform=iOS" \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO
