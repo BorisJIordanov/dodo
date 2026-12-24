@@ -1,0 +1,17 @@
+{
+  "name": "Паркинг Мол",
+  "address": "бул. Примерен 50, София",
+  "location": {"latitude": 42.6636, "longitude": 23.2885},
+  "tariff": {"name": "На посещение", "type": "FLAT_RATE", "rate": 3.00},
+  "zones": {"A": "STANDARD", "B": "STANDARD", "Зарядни": "EV"},
+  "map": [
+    "AAAAAAAAA",
+    ">........",
+    "AAAAA.ЗЗЗ",
+    "BBBBB.ЗЗЗ",
+    ".........",
+    "BBBBBBBBB"
+  ],
+  "traffic": {"about": "Коли на вълни", "secondsBetweenCars": 3, "stay": [60, 120], "electric": 0.2,
+              "waveSeconds": 180}
+}
