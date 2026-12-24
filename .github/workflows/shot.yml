@@ -1,0 +1,97 @@
+name: shot
+on: { push: { branches: ["feature/carplay-shot"] } }
+concurrency: { group: shot, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  shot:
+    runs-on: macos-26
+    timeout-minutes: 28
+    steps:
+      - uses: actions/checkout@v7
+      - timeout-minutes: 10
+        continue-on-error: true
+        run: |
+          cd ios
+          cat > DodoTests/Seed.swift <<'S'
+          import XCTest
+          @testable import Dodo
+          final class Seed: XCTestCase { func testSeed() { let m = PhoneMemory(); m.address = "http://localhost:8080"; m.deviceToken = "phone"; XCTAssertEqual(m.deviceToken, "phone") } }
+          S
+          cat > /tmp/fake.py <<'S'
+          import http.server,json,datetime as d
+          st={"b":[],"p":[]}
+          def z(m): return (d.datetime.now(d.UTC)+d.timedelta(minutes=m)).strftime("%Y-%m-%dT%H:%M:%SZ")
+          class H(http.server.BaseHTTPRequestHandler):
+            def r(s,o,c=200):
+              b=json.dumps(o).encode(); s.send_response(c); s.send_header("Content-Length",str(len(b))); s.end_headers(); s.wfile.write(b)
+            def do_POST(s):
+              s.rfile.read(int(s.headers.get("Content-Length",0)))
+              if s.path.endswith("token"): return s.r({"token":"t"})
+              if "cancellation" in s.path: st["b"]=[]; return s.r({})
+              if s.path.endswith("enter"):
+                st["b"]=[]; st["p"]=[dict(id="s1",plate="CB4417KT",lotId="l1",lot="Паркинг Център",zone="A",spot="05",status="ACTIVE",pricing="REGULAR",entryTime=z(0),amount=None,costSoFar=2)]; return s.r({})
+              k=dict(id="b1",lotId="l1",lot="Паркинг Център",zone="B",spot="07",heldFrom=z(-15),heldUntil=z(30)); st["b"]=[k]; s.r(k,201)
+            def do_GET(s):
+              if "/api/" not in s.path: return s.r("page")
+              s.r(dict(parked=st["p"],bookings=st["b"],obstacle=None,lots=[
+               dict(id="l1",name="Паркинг Център",address="ул. Примерна 1, София",location=dict(latitude=42.6967,longitude=23.3215),standard=dict(free=11,total=23),ev=dict(free=1,total=4),price=dict(type="HOURLY",rate=2)),
+               dict(id="l2",name="Паркинг Парка",address="бул. Примерен 20, София",location=dict(latitude=42.6871,longitude=23.3372),standard=dict(free=9,total=10),ev=dict(free=1,total=2),price=dict(type="DAILY",rate=8))]))
+          http.server.ThreadingHTTPServer(("127.0.0.1",8080),H).serve_forever()
+          S
+          echo ok
+          python3 /tmp/fake.py >/tmp/fake.log 2>&1 &
+          xcrun simctl boot "iPhone 17"; date; open -a Simulator
+          xcodebuild test -project Dodo.xcodeproj -scheme Dodo -destination "platform=iOS Simulator,name=iPhone 17" -derivedDataPath build -only-testing:DodoTests/Seed -parallel-testing-enabled NO -maximum-test-execution-time-allowance 60 2>&1 | grep -E "Test Case.*(passed|failed)|Executed|error" 
+      - timeout-minutes: 14
+        run: |
+          mkdir -p /tmp/out; cd /tmp/out
+          t() { perl -e 'alarm shift; exec @ARGV' "$@"; }
+          cat > tap.swift <<'S'
+          import Vision
+          import AppKit
+          let a = CommandLine.arguments
+          let img = NSImage(contentsOfFile: a[1])!.cgImage(forProposedRect: nil, context: nil, hints: nil)!
+          let r = VNRecognizeTextRequest(); r.recognitionLanguages = ["ru-RU", "en-US"]; r.recognitionLevel = .accurate
+          try! VNImageRequestHandler(cgImage: img).perform([r])
+          var at: CGPoint?
+          for o in r.results ?? [] {
+            let t = o.topCandidates(1)[0].string, b = o.boundingBox
+            print("  ", t, Int(b.midX*100), Int((1-b.midY)*100))
+            if a.count > 2, at == nil, t.lowercased().contains(a[2].lowercased()) { at = CGPoint(x: b.midX, y: 1-b.midY - (a[2] == "dodo" ? 0.19 : 0)) }
+          }
+          if a.count > 4, at == nil { at = CGPoint(x: Double(a[3])!/100, y: Double(a[4])!/100); print("FALLBACK") }
+          if let at {
+            let p = CGPoint(x: 418.7 + at.x*399.5, y: 121.7 + at.y*237.8)
+            for k in [CGEventType.mouseMoved, .leftMouseDown, .leftMouseUp] {
+              CGEvent(mouseEventSource: nil, mouseType: k, mouseCursorPosition: p, mouseButton: .left)!.post(tap: .cghidEventTap); usleep(120000)
+            }
+            print("TAP", a[2], p)
+          }
+          S
+          swiftc tap.swift -o tap
+          set +e; t 200 xcrun simctl launch booted com.dodo.driver; sleep 6
+          t 20 xcrun simctl io booted screenshot 00phone.png || true
+          t 40 osascript -e 'tell application "Simulator" to activate' -e 'delay 3' -e 'tell application "System Events" to tell process "Simulator" to click menu item "CarPlay" of menu 1 of menu item "External Displays" of menu 1 of menu bar item "I/O" of menu bar 1' || echo NO MENU
+          sleep 12
+          n=10
+          shot() { n=$((n+1)); t 20 xcrun simctl io booted screenshot --display=external $n.png >/dev/null 2>&1; }
+          go() { for i in $(seq 1 ${2:-7}); do shot; t 30 ./tap $n.png "$1" > o.txt || true; if grep -q ^TAP o.txt; then break; fi; rm -f last.png; [ $i -lt ${2:-7} ] && mv $n.png last.png; sleep 3; done; echo "== $n tap $1 after $i"; cat o.txt; sleep 4; }
+          go dodo 30
+          sleep 6
+          go '11 от'
+          go Запази
+          go Откажи
+          go "Да, откажи"
+          go Карта
+          go Парка
+          go Избери
+          shot; t 30 ./tap $n.png
+          curl -s -X POST localhost:8080/enter -d x; sleep 25
+          shot; t 30 ./tap $n.png || true
+          ls -la ~/Library/Logs/DiagnosticReports | grep -i dodo || echo NO CRASH; xcrun simctl spawn booted launchctl list | grep -i dodo || true
+          t 20 screencapture -x desk.png || true
+          cat /tmp/fake.log | tail -30
+          A=$(find $GITHUB_WORKSPACE/ios/build/Build/Products -name Dodo.app -maxdepth 2 | head -1)
+          xcrun simctl uninstall booted com.dodo.driver; xcrun simctl install booted "$A"; t 200 xcrun simctl launch booted com.dodo.driver; sleep 15
+          t 20 xcrun simctl io booted screenshot signin.png
+          rm -f last.png; for f in *.png; do sips -Z 900 -s format jpeg -s formatOptions 50 $f --out $f.jpg >/dev/null; echo "IMG $f $(base64 -i $f.jpg | tr -d '\n')"; done
