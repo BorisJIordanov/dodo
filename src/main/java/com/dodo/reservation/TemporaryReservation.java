@@ -27,13 +27,13 @@ public class TemporaryReservation extends Reservation {
     @Override
     public boolean holdsAt(Instant now) {
         return status() == ReservationStatus.ACTIVE
-                && !now.isBefore(start().minus(HELD_BEFORE_START))
-                && now.isBefore(holdEnds());
+                && !now.isBefore(heldFrom())
+                && now.isBefore(heldUntil());
     }
 
     /** Whether the holder may still come. */
     public boolean isUpcoming(Instant now) {
-        return status() == ReservationStatus.ACTIVE && now.isBefore(holdEnds());
+        return status() == ReservationStatus.ACTIVE && now.isBefore(heldUntil());
     }
 
     /** Marks the reservation as used when its holder arrives. */
@@ -46,12 +46,17 @@ public class TemporaryReservation extends Reservation {
 
     /** Expires the reservation if the holder did not arrive in time. */
     public void expireIfNoShow(Instant now) {
-        if (status() == ReservationStatus.ACTIVE && !now.isBefore(holdEnds())) {
+        if (status() == ReservationStatus.ACTIVE && !now.isBefore(heldUntil())) {
             changeStatus(ReservationStatus.EXPIRED);
         }
     }
 
-    private Instant holdEnds() {
+    public Instant heldFrom() {
+        return start().minus(HELD_BEFORE_START);
+    }
+
+    /** After this moment the holder is considered absent. */
+    public Instant heldUntil() {
         Instant noShow = start().plus(NO_SHOW_AFTER_START);
         return end().filter(noShow::isAfter).orElse(noShow);
     }
