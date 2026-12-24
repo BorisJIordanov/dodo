@@ -147,7 +147,7 @@ stop() {
   # shellcheck disable=SC2046
   run docker stack rm $(names | sed 's/^/dodo-/') dodo-front
   printf '\nWaiting for the containers to stop'
-  while [ -n "$(docker ps --quiet --filter 'label=com.docker.stack.namespace' --filter name=dodo-)" ]; do
+  while [ -n "$(docker ps --all --quiet --filter 'label=com.docker.stack.namespace' --filter name=dodo-)" ]; do
     printf .
     sleep 1
   done
