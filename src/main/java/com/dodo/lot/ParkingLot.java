@@ -29,6 +29,8 @@ public class ParkingLot extends PersistentEntity {
     private String clientId;
     private String address;
     private ZoneId timeZone;
+    private Double latitude;
+    private Double longitude;
     private Integer entranceRow;
     private Integer entranceColumn;
     @OneToMany(mappedBy = "lot", cascade = CascadeType.ALL)
@@ -47,6 +49,16 @@ public class ParkingLot extends PersistentEntity {
     public void describe(String newClientId, String newAddress) {
         clientId = newClientId;
         address = newAddress;
+    }
+
+    /** @param entrance where a driver should be led to, or null when it is not known */
+    public void locate(GeoPoint entrance) {
+        latitude = entrance == null ? null : entrance.latitude();
+        longitude = entrance == null ? null : entrance.longitude();
+    }
+
+    public Optional<GeoPoint> location() {
+        return latitude == null ? Optional.empty() : Optional.of(new GeoPoint(latitude, longitude));
     }
 
     public Zone addZone(String zoneName) {

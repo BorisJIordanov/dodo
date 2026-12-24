@@ -2,7 +2,7 @@
 
 import { h } from "/app/dom.js";
 import { formatDay, formatMoney, formatTime } from "/app/format.js";
-import { get, post, Refused } from "/console/api.js";
+import { get, post, put, Refused } from "/console/api.js";
 import { form, localInput, optionsOf, panel, say, table, toMoment } from "/console/ui.js";
 import { SPOT_TYPE, TARIFF } from "/console/words.js";
 
@@ -12,11 +12,13 @@ const MOST_SPOTS_AT_ONCE = 100;
 export function settingsView({ lot, reloadLots }) {
   const prices = h("div", {});
   const zones = h("div", {});
+  const place = h("div", {});
 
   async function load() {
     const [details, tariff] = await Promise.all([get(`/lots/${lot.id}`), currentTariff(lot)]);
     drawPrices(tariff);
     drawZones(details.zones);
+    drawPlace(details.lot.location);
   }
 
   function drawPrices(tariff) {
@@ -50,6 +52,23 @@ export function settingsView({ lot, reloadLots }) {
         say("Новата цена е обявена. Колите вътре плащат по старата.");
         await load();
       }));
+  }
+
+  /** Google Maps copies both numbers together, so one field takes them together. */
+  function drawPlace(location) {
+    place.replaceChildren(
+      h("p", {}, "Навигацията в колата води дотук. В Google Maps щракнете с десния бутон върху входа и изберете координатите, за да ги копирате."),
+      form({
+        point: {
+          label: "Координати на входа", placeholder: "42.69670, 23.32150", wide: true,
+          pattern: "\\s*-?\\d+(\\.\\d+)?\\s*,\\s*-?\\d+(\\.\\d+)?\\s*", title: "Две числа, разделени със запетая",
+          value: location ? `${location.latitude}, ${location.longitude}` : ""
+        }
+      }, "Запиши", async ({ point }) => {
+        const [latitude, longitude] = point.split(",").map(Number);
+        await put(`/lots/${lot.id}/location`, { latitude, longitude });
+        say("Мястото на входа е записано.");
+      }, { kind: "", keep: true }));
   }
 
   function drawZones(list) {
@@ -99,6 +118,7 @@ export function settingsView({ lot, reloadLots }) {
     element: h("div", {}, h("h1", {}, "Настройки"),
       lot && panel(`Цени на ${lot.name}`, prices),
       lot && panel(`Зони и места на ${lot.name}`, zones),
+      lot && panel(`Къде е ${lot.name}`, place),
       panel("Нов паркинг", newLot),
       h("p", { class: "note" }, "Служителите се добавят от ", h("a", { href: "#customers" }, "„Клиенти“"), ", с роля оператор или администратор."))
   };
