@@ -252,7 +252,7 @@ export function profileScreen(data, { onSignOut, onChangePassword, onInstall }) 
         ? h('div', { class: 'plates' }, data.vehicles.map(vehicle => plate(vehicle.plate)))
         : h('p', null, 'Още нямате регистрирана кола.'),
       h('p', { class: 'quiet' }, 'Коли добавя само операторът, защото собственикът на номера вижда къде е паркирано.')),
-    h('section', { class: 'sheet' },
+    !window.dodoShell && h('section', { class: 'sheet' },
       h('h2', null, 'Приложение на телефона'),
       onInstall
         ? h('button', { type: 'button', onclick: onInstall }, 'Добави на началния екран')
