@@ -1,0 +1,32 @@
+# Builds the Android app, so that nobody needs Android's tools only to try it.
+name: Phone apps
+on:
+  push:
+    branches: ["main", "feature/**"]
+    paths: ["android/**", ".github/workflows/phone-apps.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: phone-apps-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test and build
+        run: ./gradlew testDebugUnitTest lintDebug assembleDebug --continue --console=plain
+      - uses: actions/upload-artifact@v7
+        with:
+          name: dodo-android
+          path: android/app/build/outputs/apk/debug/app-debug.apk

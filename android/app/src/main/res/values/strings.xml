@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the phone shows. The words on the car screen depend on the data and are in car/Words.kt. -->
+<resources>
+    <string name="app_name">dodo</string>
+    <string name="sign_in_title">Вход в dodo</string>
+    <string name="sign_in_text">Влезте веднъж тук. После dodo се отваря и на екрана в колата.</string>
+    <string name="server">Адрес на dodo</string>
+    <string name="email">Имейл</string>
+    <string name="password">Парола</string>
+    <string name="sign_in">Вход</string>
+    <string name="no_account">Нямате профил? Прави го операторът на паркинга, заедно с регистрацията на колата.</string>
+    <string name="wrong_password">Грешен имейл или парола.</string>
+    <string name="drivers_only">Този профил е за служител. Приложението е за шофьори.</string>
+    <string name="wrong_address">Адресът не е верен. Пример: https://dodo.example</string>
+    <string name="needs_https">Адрес извън домашната мрежа трябва да започва с https.</string>
+    <string name="no_connection">Няма връзка с dodo. Проверете адреса и мрежата.</string>
+    <string name="went_wrong">Нещо се обърка. Опитайте пак след малко.</string>
+    <string name="offline">Няма връзка.</string>
+    <string name="retry">Опитай пак</string>
+</resources>
