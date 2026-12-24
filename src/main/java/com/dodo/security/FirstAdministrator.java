@@ -1,11 +1,13 @@
 package com.dodo.security;
 
+import com.dodo.common.ConflictException;
 import com.dodo.vehicle.UserAccountRepository;
 import com.dodo.vehicle.UserRole;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -34,7 +36,14 @@ class FirstAdministrator implements ApplicationRunner {
             LOG.warn("There is no administrator yet. Set ADMIN_EMAIL and ADMIN_PASSWORD to create one.");
             return;
         }
-        accounts.create("Administrator", properties.adminEmail(), UserRole.ADMIN, properties.adminPassword());
-        LOG.info("Created the first administrator");
+        try {
+            accounts.create("Administrator", properties.adminEmail(), UserRole.ADMIN, properties.adminPassword());
+            LOG.info("Created the first administrator");
+        } catch (ConflictException | DataIntegrityViolationException alreadyThere) {
+            // Several copies of dodo may start together on one empty database. The first one wins.
+            if (!users.existsByRole(UserRole.ADMIN)) {
+                throw alreadyThere;
+            }
+        }
     }
 }
