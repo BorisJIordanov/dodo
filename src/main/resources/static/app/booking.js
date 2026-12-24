@@ -3,6 +3,7 @@
 import * as api from './api.js';
 import { h } from './dom.js';
 import { formatMoney, toInputValue } from './format.js';
+import { lotMap } from './map.js';
 import { LIMITS } from './rules.js';
 
 const MINUTE = 60_000;
@@ -31,6 +32,7 @@ export function bookingForm({ onBooked, onSignedOut }) {
 
   let lots = [];
   let free = [];
+  let map = null;
   let length = end.value() - start.value();
   // Answers may come back in another order. Only the one to the last question counts.
   let question = 0;
@@ -71,9 +73,10 @@ export function bookingForm({ onBooked, onSignedOut }) {
     if (answer.textContent) return;
     spots.replaceChildren(h('p', { class: 'quiet' }, 'Търсим свободни места…'));
     try {
-      const found = await api.bookableSpots(period());
+      const [found, seen] = await Promise.all([api.bookableSpots(period()), api.lotMap(lot.id)]);
       if (asked !== question) return;
       free = found;
+      map = seen;
       showSpots();
       if (free.length === 0) answer.textContent = 'Няма свободно място за целия период. Опитайте друг час или паркинг.';
     } catch (error) {
@@ -89,12 +92,10 @@ export function bookingForm({ onBooked, onSignedOut }) {
     } else if (selected('way') === 'best') {
       spots.replaceChildren(h('p', { class: 'best' }, h('strong', null, free[0].code), `Зона ${free[0].zone}`));
     } else {
-      const zones = Map.groupBy([...free].sort(byZoneAndCode), spot => spot.zone);
-      spots.replaceChildren(...[...zones].map(([zone, inZone]) => h('fieldset', null,
-        h('legend', null, `Зона ${zone}`),
-        h('div', { class: 'grid' }, inZone.map(spot => h('label', null,
-          h('input', { type: 'radio', name: 'spot', value: spot.id, required: true }),
-          h('span', null, spot.code)))))));
+      const ids = new Set(free.map(spot => spot.id));
+      spots.replaceChildren(h('fieldset', { class: 'pick' },
+        h('legend', null, 'Изберете светло място'),
+        lotMap(map, { stateOf: spot => (ids.has(spot.id) ? 'FREE' : 'OUT_OF_SERVICE'), cellOf: pickable })));
     }
     showButton();
   }
@@ -171,6 +172,12 @@ function choice(name, legend, options) {
       h('span', null, text)))));
 }
 
-function byZoneAndCode(a, b) {
-  return a.zone.localeCompare(b.zone, 'bg') || a.code.localeCompare(b.code, 'bg', { numeric: true });
+/** A spot that is free for the whole period can be picked. The others only show where it is. */
+function pickable(spot, { state, class: name, content }) {
+  if (state !== 'FREE') return h('div', { class: name, 'aria-hidden': 'true' }, content);
+  return h('label', { class: name },
+    h('input', {
+      type: 'radio', name: 'spot', value: spot.id, required: true,
+      'aria-label': `Място ${spot.code}, зона ${spot.zone}`,
+    }), content);
 }

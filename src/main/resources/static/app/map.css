@@ -1,0 +1,44 @@
+/* The lot from above, painted on asphalt. Shared by the drivers' app and the staff screens. */
+
+.lot-map { display: grid; gap: 14px; padding: 14px; border-radius: 12px; background: var(--asphalt); color: var(--paint); min-width: 0; isolation: isolate; }
+.lot-scroll { position: relative; overflow-x: auto; }
+.lot-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(38px, var(--cell-width, 76px)));
+  grid-template-rows: repeat(var(--rows), minmax(var(--cell-height, 58px), auto));
+  justify-content: center;
+  width: max(100%, var(--columns) * 38px);
+}
+.lot-spot {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 0;
+  padding: 3px 1px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: inset 2px 0 0 var(--paint), inset -2px 0 0 var(--paint);
+  background: transparent;
+  color: var(--paint);
+  font: 800 20px/1 var(--display);
+}
+.lot-spot b { font-weight: 800; }
+.lot-spot small { max-width: 100%; overflow: hidden; color: inherit; font: 600 .68em/1 var(--display); text-overflow: ellipsis; white-space: nowrap; }
+.lot-spot svg, .lot-entrance svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; }
+.lot-spot svg .solid { fill: currentColor; stroke: none; }
+.lot-spot.occupied { color: #a9b1bc; }
+.lot-spot.reserved { color: #ff9d94; background: repeating-linear-gradient(135deg, #5a2a28 0 6px, transparent 6px 12px); }
+.lot-spot.out_of_service { color: #8b93a0; }
+.lot-spot.mine { background: var(--beak); color: var(--asphalt); box-shadow: 0 0 0 3px var(--paint); z-index: 1; }
+.lot-entrance { display: grid; place-content: center; margin: 3px; border-radius: 6px; background: var(--sign); color: var(--paint); font: 700 15px/1 var(--display); }
+.lot-missing { display: grid; gap: 8px; }
+.lot-missing > div { display: flex; flex-wrap: wrap; gap: 6px; }
+.lot-missing .lot-spot { min-width: 44px; min-height: 48px; }
+.lot-legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; padding: 0; list-style: none; }
+.lot-legend li { display: flex; align-items: center; gap: 8px; }
+.lot-legend .lot-spot { flex: none; width: 30px; height: 30px; background-color: var(--asphalt); box-shadow: none; border-radius: 5px; }
+.lot-legend .lot-spot.free { border: 2px solid var(--paint); outline: 1px solid var(--asphalt-soft); }
+.lot-legend .lot-spot.mine { background-color: var(--beak); }
